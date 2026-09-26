@@ -50,7 +50,7 @@ public class SingleMoviePage extends HttpServlet {
 
             // Construct a query with parameter represented by "?"
             String query = """
-                    SELECT m.title, m.year, m.director, r.rating,
+SELECT m.title, m.year, m.director, r.rating,
                            GROUP_CONCAT(DISTINCT g.name ORDER BY g.name SEPARATOR ', ') AS genres,
                            GROUP_CONCAT(DISTINCT s.name ORDER BY s.name SEPARATOR ', ') AS stars
                     FROM movies m
