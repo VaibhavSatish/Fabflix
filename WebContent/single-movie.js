@@ -43,11 +43,12 @@ function handleResult(resultData) {
     rowHTML += "<th>" + movie["movie_title"] + "</th>";
     rowHTML += "<th>" + movie["movie_year"] + "</th>";
     rowHTML += "<th>" + movie["movie_director"] + "</th>";
-    rowHTML += "<th>" + movie["genres"] + "</th>";
-    rowHTML += "<th>" + movie["stars"] + "</th>";
-    rowHTML += "<th>" + (movie["moving_rating"] || "N/A") + "</th>";
+    rowHTML += "<th>" + movie["genre"] + "</th>";
+    rowHTML += "<th>" + movie["star_name"] + "</th>";
+    rowHTML += "<th>" + movie["movie_rating"] + "</th>";
     rowHTML += "</tr>";
-    movieInfoElement.append(rowHTML);
+    movieTableBodyElement.append(rowHTML);
+    console.log("movie info: " + movieTableBodyElement);
 }
 /**
  * Once this .js is loaded, following scripts will be executed by the browser\
