@@ -68,7 +68,7 @@ SELECT m.title, m.year, m.director, r.rating,
 
             // Set the parameter represented by "?" in the query to the id we get from url,
             // num 1 indicates the first "?" in the query
-            statement.setInt(1, Integer.parseInt(id));
+            statement.setString(1, id);
 
             // Perform the query
             ResultSet rs = statement.executeQuery();
