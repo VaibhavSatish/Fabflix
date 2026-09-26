@@ -15,8 +15,8 @@ import java.io.PrintWriter;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-@WebServlet(name = "SingleMovieListServlet", urlPatterns = "/api/movie")
-public class SingleMoviePage extends HttpServlet {
+@WebServlet(name = "SingleMovieServlet", urlPatterns = "/api/movie")
+public class SingleMovieServlet extends HttpServlet {
 
     private static final long serialVersionUID = 2L;
 
