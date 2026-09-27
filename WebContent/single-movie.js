@@ -47,19 +47,25 @@ function handleResult(resultData) {
     rowHTML += "<th>" + movie["genre"] + "</th>";
     let id_list = movie['stars_ids'].split(",");
     console.log(id_list);
-    let name_list = movie['stars_names'].split(",");
+    let name_list = movie['stars_names'].split(", ");
     console.log(name_list);
-    rowHTML += "<th>"
-    for (i = 0; i < id_list.length; i++) {
+    rowHTML += "<th>";
+    rowHTML += "<span>";
+    for (let i = 0; i < id_list.length; i++) {
         rowHTML +=
             // Add a link to single-movie.html with id passed with GET url parameter
             '<a href="single-star.html?id=' + id_list[i] + '">'
             + name_list[i]
-            + '</a>'
+            + '</a>';
+        if ( i !== (id_list.length - 1) ) {
+            rowHTML += ', ';
+        }
+
+
 
     }
-    rowHTML += +
-        "</th>";
+    rowHTML += '</span>';
+    rowHTML += "</th>";
     rowHTML += "<th>" + movie["movie_rating"] + "</th>";
     rowHTML += "</tr>";
     movieTableBodyElement.append(rowHTML);
