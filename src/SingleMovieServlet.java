@@ -52,7 +52,8 @@ public class SingleMovieServlet extends HttpServlet {
             String query = """
 SELECT m.title, m.year, m.director, r.rating,
                            GROUP_CONCAT(DISTINCT g.name ORDER BY g.name SEPARATOR ', ') AS genres,
-                           GROUP_CONCAT(DISTINCT s.name ORDER BY s.name SEPARATOR ', ') AS stars
+                           GROUP_CONCAT(DISTINCT s.name SEPARATOR ', ') AS stars_names,
+                           GROUP_CONCAT(DISTINCT s.id SEPARATOR ', ') AS stars_ids
                     FROM movies m
                     LEFT JOIN genres_in_movies gm ON m.id = gm.movie_id
                     LEFT JOIN genres g ON gm.genre_id = g.id
@@ -79,7 +80,8 @@ SELECT m.title, m.year, m.director, r.rating,
             while (rs.next()) {
 
                 String genre = rs.getString("genres");
-                String starName = rs.getString("stars");
+                String starName = rs.getString("stars_names");
+                String starIds = rs.getString("stars_ids");
                 String movieTitle = rs.getString("title");
                 String movieYear = rs.getString("year");
                 String movieDirector = rs.getString("director");
@@ -89,7 +91,8 @@ SELECT m.title, m.year, m.director, r.rating,
 
                 JsonObject jsonObject = new JsonObject();
                 jsonObject.addProperty("genre", genre);
-                jsonObject.addProperty("star_name", starName);
+                jsonObject.addProperty("stars_names", starName);
+                jsonObject.addProperty("stars_ids", starIds);
                 jsonObject.addProperty("movie_title", movieTitle);
                 jsonObject.addProperty("movie_year", movieYear);
                 jsonObject.addProperty("movie_director", movieDirector);
