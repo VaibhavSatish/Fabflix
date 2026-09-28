@@ -30,16 +30,11 @@ function handleResult(resultData) {
     let movie = resultData[0];
 
     // Populate the movie table
-    // Find the empty table body by id "movie_table_body"
-    let movieInfoElement = jQuery("#movie_info");
-    movieInfoElement.append("<h3>" + movie["movie_title"] + " (" + movie["movie_year"] + ")</h3>");
-    movieInfoElement.append("<p>Director: " + movie["movie_director"] + "</p>");
-    movieInfoElement.append("<p>Rating: " + movie["movie_rating"] + "</p>");
-
     let movieTableBodyElement = jQuery("#movie_table_body");
     // Concatenate the html tags with resultData jsonObject to create table rows
     let rowHTML = "";
     rowHTML += "<tr>";
+    rowHTML += "<td>" + '<a href="index.html">' + "List" + '</a>' + "</td>";
     rowHTML += "<td>" + movie["movie_title"] + "</td>";
     rowHTML += "<td>" + movie["movie_year"] + "</td>";
     rowHTML += "<td>" + movie["movie_director"] + "</td>";

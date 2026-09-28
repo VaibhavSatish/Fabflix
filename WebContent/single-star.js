@@ -30,22 +30,33 @@ function handleResult(resultData) {
     let star = resultData[0];
 
     // Populate the star table
-    // Find the empty table body by id "star_table_body"
-    let StarInfoElement = jQuery("#star_info");
-    StarInfoElement.append("<h3>" + star["star_name"] + "</h3>");
-    StarInfoElement.append("<p>Birthday: " + (star["birth_year"] || "N/A") + "</p>");
-    let movies = "<p> Movies: "
+    let starTableBodyElement = jQuery("#star_table_body");
+
+    // Concatenate the html tags with resultData jsonObject to create table rows
+    let rowHTML = "";
+    rowHTML += "<tr>";
+    rowHTML += "<td>" + '<a href="index.html">' + "List" + '</a>' + "</td>";
+    rowHTML += "<td>" + star["star_name"] + "</td>";
+    rowHTML += "<td>" + (star["birth_year"] || "N/A") + "</td>";
+
     let movie_list = star["movie_titles"].split(", ");
-    let id_list = star["movie_ids"].split(", ")
-    for (let i = 0; i<movie_list.length; i++){
-        movies +=  '<a href="single-movie.html?id=' + id_list[i] + '">'
-        + movie_list[i] + '</a>';
-        if (i !== (movie_list.length-1)){
-            movies += ", "
+    let id_list = star["movie_ids"].split(", ");
+
+    rowHTML += "<td>";
+    for (let i = 0; i < movie_list.length; i++) {
+        rowHTML +=
+            // Add a link to single-movie.html with id passed with GET url parameter
+            '<a href="single-movie.html?id=' + id_list[i] + '">'
+            + movie_list[i]
+            + '</a>';
+        if (i !== (movie_list.length - 1)) {
+            rowHTML += ', ';
         }
     }
-    movies += "</p>";
-    StarInfoElement.append(movies);
+    rowHTML += "</td>";
+    rowHTML += "</tr>";
+
+    starTableBodyElement.append(rowHTML);
 }
 /**
  * Once this .js is loaded, following scripts will be executed by the browser\
