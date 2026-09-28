@@ -50,7 +50,6 @@ function handleResult(resultData) {
     let name_list = movie['stars_names'].split(", ");
     console.log(name_list);
     rowHTML += "<th>";
-    rowHTML += "<span>";
     for (let i = 0; i < id_list.length; i++) {
         rowHTML +=
             // Add a link to single-movie.html with id passed with GET url parameter
@@ -64,7 +63,6 @@ function handleResult(resultData) {
 
 
     }
-    rowHTML += '</span>';
     rowHTML += "</th>";
     rowHTML += "<th>" + movie["movie_rating"] + "</th>";
     rowHTML += "</tr>";

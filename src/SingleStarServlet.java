@@ -52,7 +52,7 @@ public class SingleStarServlet extends HttpServlet {
 
             // Construct a query with parameter represented by "?"
             String query = """
-                   SELECT s.name, s.birth_year, m.title from stars s LEFT JOIN stars_in_movies sm ON s.id = sm.star_id LEFT JOIN movies m ON m.id = sm.movie_id WHERE s.id=?
+                   SELECT s.name, s.birth_year, GROUP_CONCAT(m.title ORDER BY m.id SEPARATOR ', ') AS titles from stars s LEFT JOIN stars_in_movies sm ON s.id = sm.star_id LEFT JOIN movies m ON m.id = sm.movie_id WHERE s.id=?
                     """;
 
             // Declare our statement
@@ -73,13 +73,13 @@ public class SingleStarServlet extends HttpServlet {
 
                 String starName = rs.getString("name");
                 String birthYear = rs.getString("birth_year");
-                String movieTitle = rs.getString("title");
+                String movieTitles = rs.getString("titles");
                 // Create a JsonObject based on the data we retrieve from rs
 
                 JsonObject jsonObject = new JsonObject();
                 jsonObject.addProperty("star_name", starName);
                 jsonObject.addProperty("birth_year", birthYear);
-                jsonObject.addProperty("movie_title", movieTitle);
+                jsonObject.addProperty("movie_titles", movieTitles);
                 jsonArray.add(jsonObject);
             }
             rs.close();

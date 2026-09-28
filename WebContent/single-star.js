@@ -28,14 +28,22 @@ function handleResult(resultData) {
 
     console.log("handleResult: populating star info from resultData");
     let star = resultData[0];
-    console.log(star);
 
     // Populate the star table
     // Find the empty table body by id "star_table_body"
     let StarInfoElement = jQuery("#star_info");
     StarInfoElement.append("<h3>" + star["star_name"] + "</h3>");
     StarInfoElement.append("<p>Birthday: " + (star["birth_year"] || "N/A") + "</p>");
-    StarInfoElement.append("<p>Movies: " + star["movie_title"] + "</p>");
+    let movies = "<p> Movies: "
+    let movie_list = star["movie_titles"].split(", ");
+    for (let i = 0; i<movie_list.length; i++){
+        movies +=  movie_list[i];
+        if (i != (movie_list.length-1)){
+            movies += ", "
+        }
+    }
+    movies += "</p>";
+    StarInfoElement.append(movies);
 }
 /**
  * Once this .js is loaded, following scripts will be executed by the browser\
