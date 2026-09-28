@@ -40,7 +40,7 @@ function handleResult(resultData) {
     for (let i = 0; i<movie_list.length; i++){
         movies +=  '<a href="single-movie.html?id=' + id_list[i] + '">'
         + movie_list[i] + '</a>';
-        if (i != (movie_list.length-1)){
+        if (i !== (movie_list.length-1)){
             movies += ", "
         }
     }

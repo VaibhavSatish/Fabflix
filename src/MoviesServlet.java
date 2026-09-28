@@ -47,8 +47,32 @@ public class MoviesServlet extends HttpServlet {
             // Declare our statement
             Statement statement = conn.createStatement();
 
-            String query = "SELECT m.id, m.title, m.year, m.director from movies AS m JOIN ratings AS r ON m.id = r.movie_id ORDER BY r.rating DESC LIMIT 20;";
-
+            String query =    """
+                            
+                            WITH top_20_movies AS (
+                                SELECT m.id, m.title, m.year, m.director, r.rating
+                                FROM movies m
+                                JOIN ratings r ON m.id = r.movie_id
+                                ORDER BY r.rating DESC
+                                LIMIT 20
+                            )
+                            
+                            SELECT
+                              tm.id,
+                              tm.title,
+                              tm.year,
+                              tm.director,
+                              SUBSTRING_INDEX(GROUP_CONCAT(DISTINCT g.name SEPARATOR ', '), ', ', 3) AS genres,
+                              SUBSTRING_INDEX(GROUP_CONCAT(DISTINCT s.name SEPARATOR ', '), ', ', 3) AS stars,
+                              tm.rating
+                              FROM top_20_movies tm
+                              LEFT JOIN genres_in_movies gim ON tm.id = gim.movie_id
+                              LEFT JOIN genres g ON gim.genre_id = g.id
+                              LEFT JOIN stars_in_movies sim ON sim.movie_id = tm.id
+                              LEFT JOIN stars s ON sim.star_id = s.id
+                              GROUP BY tm.id, tm.title, tm.year, tm.director, tm.rating
+                              ORDER BY tm.rating DESC;
+                            """;
             // Perform the query
             ResultSet rs = statement.executeQuery(query);
 
@@ -60,6 +84,9 @@ public class MoviesServlet extends HttpServlet {
                 String movie_title = rs.getString("title");
                 String movie_year = rs.getString("year");
                 String movie_director = rs.getString("director");
+                String movie_genres = rs.getString("genres");
+                String movie_stars = rs.getString("stars");
+                String movie_rating = rs.getString("rating");
 
                 // Create a JsonObject based on the data we retrieve from rs
                 JsonObject jsonObject = new JsonObject();
@@ -67,6 +94,9 @@ public class MoviesServlet extends HttpServlet {
                 jsonObject.addProperty("movie_title", movie_title);
                 jsonObject.addProperty("movie_year", movie_year);
                 jsonObject.addProperty("movie_director", movie_director);
+                jsonObject.addProperty("movie_genres", movie_genres);
+                jsonObject.addProperty("movie_stars", movie_stars);
+                jsonObject.addProperty("movie_rating", movie_rating);
 
 
                 jsonArray.add(jsonObject);
