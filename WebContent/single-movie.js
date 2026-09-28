@@ -45,7 +45,7 @@ function handleResult(resultData) {
     rowHTML += "<th>" + movie["movie_year"] + "</th>";
     rowHTML += "<th>" + movie["movie_director"] + "</th>";
     rowHTML += "<th>" + movie["genre"] + "</th>";
-    let id_list = movie['stars_ids'].split(",");
+    let id_list = movie['stars_ids'].split(", ");
     console.log(id_list);
     let name_list = movie['stars_names'].split(", ");
     console.log(name_list);
