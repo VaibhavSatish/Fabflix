@@ -36,8 +36,10 @@ function handleResult(resultData) {
     StarInfoElement.append("<p>Birthday: " + (star["birth_year"] || "N/A") + "</p>");
     let movies = "<p> Movies: "
     let movie_list = star["movie_titles"].split(", ");
+    let id_list = star["movie_ids"].split(", ")
     for (let i = 0; i<movie_list.length; i++){
-        movies +=  movie_list[i];
+        movies +=  '<a href="single-movie.html?id=' + id_list[i] + '">'
+        + movie_list[i] + '</a>';
         if (i != (movie_list.length-1)){
             movies += ", "
         }
