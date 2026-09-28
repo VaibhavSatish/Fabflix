@@ -18,28 +18,52 @@ function handleMoviesResult(resultData) {
 
     // Populate the star table
     // Find the empty table body by id "movie_table_body"
-    let starTableBodyElement = jQuery("#movie_table_body");
+    let movieTableBodyElement = jQuery("#movie_table_body");
 
     // Iterate through resultData, no more than 20 entries
-    for (let i = 0; i < Math.min(20, resultData.length); i++) {
+    for (let i = 0; i < resultData.length; i++) {
 
         // Concatenate the HTML tags with resultData jsonObject
         let rowHTML = "";
         rowHTML += "<tr>";
         rowHTML +=
-            "<th>" +
+            "<td>" +
             // Add a link to single-movie.html with id passed with GET url parameter
             '<a href="single-movie.html?id=' + resultData[i]['movie_id'] + '">'
             + resultData[i]["movie_title"] +     // display movie_title for the link text
             '</a>' +
-            "</th>";
-        rowHTML += "<th>" + resultData[i]["movie_year"] + "</th>";
-        rowHTML += "<th>" + resultData[i]["movie_director"] + "</th>";
+            "</td>";
+        rowHTML += "<td>" + resultData[i]["movie_year"] + "</td>";
+        rowHTML += "<td>" + resultData[i]["movie_director"] + "</td>";
+        rowHTML += "<td>";
+        let movie_genres = resultData[i]["movie_genres"].split(', ');
+
+        for (let j = 0; j < movie_genres.length; j++) {
+            rowHTML += movie_genres[j];
+            if (j + 1 !== movie_genres.length) {
+                rowHTML += ', ';
+            }
+
+        }
+        rowHTML += "</td>";
+        rowHTML += "<td>";
+        let movie_stars = resultData[i]["movie_stars"].split(', ');
+
+        for (let j = 0; j < movie_stars.length; j++) {
+
+            rowHTML += movie_stars[j];
+            if (j + 1 !== movie_stars.length) {
+                rowHTML += ', ';
+            }
+
+        }
+        rowHTML += "</td>";
+        rowHTML += "<td>" + resultData[i]["movie_rating"] + "</td>";
 
         rowHTML += "</tr>";
 
         // Append the row created to the table body, which will refresh the page
-        starTableBodyElement.append(rowHTML);
+        movieTableBodyElement.append(rowHTML);
     }
 }
 
