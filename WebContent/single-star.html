@@ -20,6 +20,8 @@
   <title>Single Star</title>
 </head>
 <body>
+
+<!-- Source: https://getbootstrap.com/docs/5.3/components/navbar/#how-it-works | Modified for Fabflix -->
 <nav class="navbar navbar-expand-lg bg-primary-subtle bg-body-tertiary">
   <div class="container-fluid">
     <a class="navbar-brand" href="index.html">Fabflix</a>
@@ -29,7 +31,7 @@
     <div class="collapse navbar-collapse" id="navbarSupportedContent">
       <ul class="navbar-nav me-auto mb-2 mb-lg-0">
         <li class="nav-item">
-          <a class="nav-link active" aria-current="page" href="index.html">Movies</a>
+          <a class="nav-link active" aria-current="page" href="movies.html">Movies</a>
         </li>
 
         <li class="nav-item">
@@ -55,9 +57,19 @@
   </thead>
 
   <!-- Table body is left empty here, will be populated with the data retrieved with single-movie.js -->
-  <!-- single-movie.js will find this html element by it's id "movie_table_body" -->
+  <!-- single-movie.js will find this html element by its id "movie_table_body" -->
   <tbody id=star_table_body></tbody>
 </table>
+
+<footer class="text-body-secondary bg-secondary-subtle py-5">
+  <div class="container">
+    <p class="float-end mb-1">
+      <a href="#">Back to top</a>
+    </p>
+    <p class="mb-1">Fabflix &copy; 2026. This site cannot be distributed or replicated under copyright laws!</p>
+  </div>
+</footer>
+
 
 <!-- Load jQuery and Bootstrap JS -->
 <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.2.1/jquery.min.js"></script>
