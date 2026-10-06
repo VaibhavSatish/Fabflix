@@ -1,9 +1,4 @@
-<!-- This example is following frontend and backend separation.
-
-    This .html performs two steps:
-    1. Create a html template skeleton, with all the elements defined (some left empty) and named with ids.
-    2. Load movies.js to populate the data into empty elements.
-    -->
+<!-- Fabflix Homepage -->
 
 <!doctype html>
 <html lang="en">
@@ -62,121 +57,97 @@
     <div class="container">
         <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-3">
             <!-- first movie -->
-            <div class="col">
-                <div class="card shadow-sm">
-                    <svg aria-label="Placeholder: Thumbnail" class="bd-placeholder-img card-img-top" height="225" preserveAspectRatio="xMidYMid slice" role="img" width="100%" xmlns="http://www.w3.org/2000/svg">
-                        <title>Placeholder</title>
-                        <rect width="100%" height="100%" fill="#55595c"></rect>
-                        <text x="50%" y="50%" fill="#eceeef" dy=".3em">Thumbnail</text>
+            <div class="col h-100">
+                <div class="card shadow-sm h-100 d-flex flex-column">
+                    <svg aria-label="Placeholder: Thumbnail" id="icon5" class="bd-placeholder-img card-img-top icon5" height="225" preserveAspectRatio="xMidYMid slice" role="img" width="100%" xmlns="http://www.w3.org/2000/svg">
                     </svg>
-                    <div class="card-body">
-                        <p class="card-text">This is a wider card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div class="btn-group">
-                                <button type="button" class="btn btn-sm btn-outline-secondary">View</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary">Edit</button>
+                    <div class="card-body d-flex flex-column justify-content-between">
+                        <p id="details0" class="card-text overflow-hidden" style="max-height: 100px;"></p>
+                        <div class="d-flex justify-content-between align-items-center mt-auto">
+                            <div id="view0" class="btn-group">
+                                <!-- <button type="button" class="btn btn-sm btn-outline-secondary">View</button> -->
                             </div>
-                            <small class="text-body-secondary">9 mins</small>
+                            <small id="rating0" class="text-body-secondary"></small>
                         </div>
                     </div>
                 </div>
             </div>
             <!-- second movie -->
-            <div class="col">
-                <div class="card shadow-sm">
-                    <svg aria-label="Placeholder: Thumbnail" class="bd-placeholder-img card-img-top" height="225" preserveAspectRatio="xMidYMid slice" role="img" width="100%" xmlns="http://www.w3.org/2000/svg">
-                        <title>Placeholder</title>
-                        <rect width="100%" height="100%" fill="#55595c"></rect>
-                        <text x="50%" y="50%" fill="#eceeef" dy=".3em">Thumbnail</text>
+            <div class="col h-100">
+                <div class="card shadow-sm h-100 d-flex flex-column">
+                    <svg aria-label="Placeholder: Thumbnail" id="icon5" class="bd-placeholder-img card-img-top icon5" height="225" preserveAspectRatio="xMidYMid slice" role="img" width="100%" xmlns="http://www.w3.org/2000/svg">
                     </svg>
-                    <div class="card-body">
-                        <p class="card-text">This is a wider card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div class="btn-group">
-                                <button type="button" class="btn btn-sm btn-outline-secondary">View</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary">Edit</button>
+                    <div class="card-body d-flex flex-column justify-content-between">
+                        <p id="details1" class="card-text overflow-hidden" style="max-height: 100px;"></p>
+                        <div class="d-flex justify-content-between align-items-center mt-auto">
+                            <div id="view1" class="btn-group">
+                                <!-- <button type="button" class="btn btn-sm btn-outline-secondary">View</button> -->
                             </div>
-                            <small class="text-body-secondary">9 mins</small>
+                            <small id="rating1" class="text-body-secondary"></small>
                         </div>
                     </div>
                 </div>
             </div>
             <!-- third movie -->
-            <div class="col">
-                <div class="card shadow-sm">
-                    <svg aria-label="Placeholder: Thumbnail" class="bd-placeholder-img card-img-top" height="225" preserveAspectRatio="xMidYMid slice" role="img" width="100%" xmlns="http://www.w3.org/2000/svg">
-                        <title>Placeholder</title>
-                        <rect width="100%" height="100%" fill="#55595c"></rect>
-                        <text x="50%" y="50%" fill="#eceeef" dy=".3em">Thumbnail</text>
+            <div class="col h-100">
+                <div class="card shadow-sm h-100 d-flex flex-column">
+                    <svg aria-label="Placeholder: Thumbnail" id="icon5" class="bd-placeholder-img card-img-top icon5" height="225" preserveAspectRatio="xMidYMid slice" role="img" width="100%" xmlns="http://www.w3.org/2000/svg">
                     </svg>
-                    <div class="card-body">
-                        <p class="card-text">This is a wider card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div class="btn-group">
-                                <button type="button" class="btn btn-sm btn-outline-secondary">View</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary">Edit</button>
+                    <div class="card-body d-flex flex-column justify-content-between">
+                        <p id="details2" class="card-text overflow-hidden" style="max-height: 100px;"></p>
+                        <div class="d-flex justify-content-between align-items-center mt-auto">
+                            <div id="view2" class="btn-group">
+                                <!-- <button type="button" class="btn btn-sm btn-outline-secondary">View</button> -->
                             </div>
-                            <small class="text-body-secondary">9 mins</small>
+                            <small id="rating2" class="text-body-secondary"></small>
                         </div>
                     </div>
                 </div>
             </div>
             <!-- fourth movie -->
-            <div class="col">
-                <div class="card shadow-sm">
-                    <svg aria-label="Placeholder: Thumbnail" class="bd-placeholder-img card-img-top" height="225" preserveAspectRatio="xMidYMid slice" role="img" width="100%" xmlns="http://www.w3.org/2000/svg">
-                        <title>Placeholder</title>
-                        <rect width="100%" height="100%" fill="#55595c"></rect>
-                        <text x="50%" y="50%" fill="#eceeef" dy=".3em">Thumbnail</text>
+            <div class="col h-100">
+                <div class="card shadow-sm h-100 d-flex flex-column">
+                    <svg aria-label="Placeholder: Thumbnail" id="icon5" class="bd-placeholder-img card-img-top icon5" height="225" preserveAspectRatio="xMidYMid slice" role="img" width="100%" xmlns="http://www.w3.org/2000/svg">
                     </svg>
-                    <div class="card-body">
-                        <p class="card-text">This is a wider card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div class="btn-group">
-                                <button type="button" class="btn btn-sm btn-outline-secondary">View</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary">Edit</button>
+                    <div class="card-body d-flex flex-column justify-content-between">
+                        <p id="details3" class="card-text overflow-hidden" style="max-height: 100px;"></p>
+                        <div class="d-flex justify-content-between align-items-center mt-auto">
+                            <div id="view3" class="btn-group">
+                                <!-- <button type="button" class="btn btn-sm btn-outline-secondary">View</button> -->
                             </div>
-                            <small class="text-body-secondary">9 mins</small>
+                            <small id="rating3" class="text-body-secondary"></small>
                         </div>
                     </div>
                 </div>
             </div>
             <!-- fifth movie -->
-            <div class="col">
-                <div class="card shadow-sm">
-                    <svg aria-label="Placeholder: Thumbnail" class="bd-placeholder-img card-img-top" height="225" preserveAspectRatio="xMidYMid slice" role="img" width="100%" xmlns="http://www.w3.org/2000/svg">
-                        <title>Placeholder</title>
-                        <rect width="100%" height="100%" fill="#55595c"></rect>
-                        <text x="50%" y="50%" fill="#eceeef" dy=".3em">Thumbnail</text>
+            <div class="col h-100">
+                <div class="card shadow-sm h-100 d-flex flex-column">
+                    <svg aria-label="Placeholder: Thumbnail" id="icon5" class="bd-placeholder-img card-img-top icon5" height="225" preserveAspectRatio="xMidYMid slice" role="img" width="100%" xmlns="http://www.w3.org/2000/svg">
                     </svg>
-                    <div class="card-body">
-                        <p class="card-text">This is a wider card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div class="btn-group">
-                                <button type="button" class="btn btn-sm btn-outline-secondary">View</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary">Edit</button>
+                    <div class="card-body d-flex flex-column justify-content-between">
+                        <p id="details4" class="card-text overflow-hidden" style="max-height: 100px;"></p>
+                        <div class="d-flex justify-content-between align-items-center mt-auto">
+                            <div id="view4" class="btn-group">
+                                <!-- <button type="button" class="btn btn-sm btn-outline-secondary">View</button> -->
                             </div>
-                            <small class="text-body-secondary">9 mins</small>
+                            <small id="rating4" class="text-body-secondary"></small>
                         </div>
                     </div>
                 </div>
             </div>
             <!-- sixth movie -->
-            <div class="col">
-                <div class="card shadow-sm">
-                    <svg aria-label="Placeholder: Thumbnail" class="bd-placeholder-img card-img-top" height="225" preserveAspectRatio="xMidYMid slice" role="img" width="100%" xmlns="http://www.w3.org/2000/svg">
-                        <title>Placeholder</title>
-                        <rect width="100%" height="100%" fill="#55595c"></rect>
-                        <text x="50%" y="50%" fill="#eceeef" dy=".3em">Thumbnail</text>
+            <div class="col h-100">
+                <div class="card shadow-sm h-100 d-flex flex-column">
+                    <svg aria-label="Placeholder: Thumbnail" id="icon5" class="bd-placeholder-img card-img-top icon5" height="225" preserveAspectRatio="xMidYMid slice" role="img" width="100%" xmlns="http://www.w3.org/2000/svg">
                     </svg>
-                    <div class="card-body">
-                        <p class="card-text">This is a wider card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div class="btn-group">
-                                <button type="button" class="btn btn-sm btn-outline-secondary">View</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary">Edit</button>
+                    <div class="card-body d-flex flex-column justify-content-between">
+                        <p id="details5" class="card-text overflow-hidden" style="max-height: 100px;"></p>
+                        <div class="d-flex justify-content-between align-items-center mt-auto">
+                            <div id="view5" class="btn-group">
+                                <!-- <button type="button" class="btn btn-sm btn-outline-secondary">View</button> -->
                             </div>
-                            <small class="text-body-secondary">9 mins</small>
+                            <small id="rating5" class="text-body-secondary"></small>
                         </div>
                     </div>
                 </div>
@@ -203,6 +174,7 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.min.js"
         integrity="sha384-G/EV+4j2dNv+tEPo3++6LCgdCROaejBqfUeNjuKAiuXbjrxilcCdDz6ZAVfHWe1Y" crossorigin="anonymous"></script>
 
+<script src="index.js"></script>
 </body>
 
 
