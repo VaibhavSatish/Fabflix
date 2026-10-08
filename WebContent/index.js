@@ -40,9 +40,9 @@ function handleIndexResult(resultData) {
         let ratingRowHTML = "";
 
         // Concatenate the HTML tags with resultData jsonObject
-        iconRowHTML += `<title>${resultData[i]["movie_title"]}</title>`;
-        iconRowHTML += '<rect width="100%" height="100%" fill="#55595c"></rect>';
-        iconRowHTML += `<text x="50%" y="50%" fill="#eceeef" dy=".3em">${resultData[i]["movie_title"]}</text>`;
+        iconRowHTML += `<text class="fw-bold text-center" x="50%" y="50%" fill="#eceeef" dy=".3em">${resultData[i]["movie_title"]}</text>`;
+        iconRowHTML += `<img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Placeholder_view_vector.svg/330px-Placeholder_view_vector.svg.png?utm_source=it.wikipedia.org&utm_campaign=index&utm_content=thumbnail" 
+                        alt="${resultData[i]["movie_title"]}" class="bd-placeholder-img card-img-top icon5" style="background-color: rgb(0 0 0 / 50%); object-fit: cover;" height="225" width="100%"/>`;
         cardRowHTML += 'Genres: ';
         let movie_genres = resultData[i]["movie_genres"].split(', ');
 
