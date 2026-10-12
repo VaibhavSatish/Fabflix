@@ -14,12 +14,34 @@
         content="width=device-width, initial-scale=1, shrink-to-fit=no">
 
   <!-- Bootstrap CSS -->
-  <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css"
-        integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm" crossorigin="anonymous">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
 
   <title>Single Star</title>
 </head>
 <body>
+
+<!-- Source: https://getbootstrap.com/docs/5.3/components/navbar/#how-it-works | Modified for Fabflix -->
+<nav class="navbar navbar-expand-lg bg-primary-subtle bg-body-tertiary">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="index.html">Fabflix</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+        <li class="nav-item">
+          <a class="nav-link active" aria-current="page" href="movies.html">Movies</a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link disabled" aria-disabled="true">Coming Soon...</a>
+        </li>
+      </ul>
+      <h5 class="navbar-text">The #1 Movie Site in CS122B</h5>
+    </div>
+  </div>
+</nav>
 <h1>About Star</h1>
 
 <!-- H3 body is left empty here, will be populated with the data retrieved with single-movie.js -->
@@ -35,14 +57,28 @@
   </thead>
 
   <!-- Table body is left empty here, will be populated with the data retrieved with single-movie.js -->
-  <!-- single-movie.js will find this html element by it's id "movie_table_body" -->
+  <!-- single-movie.js will find this html element by its id "movie_table_body" -->
   <tbody id=star_table_body></tbody>
 </table>
 
+<footer class="text-body-secondary bg-secondary-subtle py-5">
+  <div class="container">
+    <p class="float-end mb-1">
+      <a href="#">Back to top</a>
+    </p>
+    <p class="mb-1">Fabflix &copy; 2026. This site cannot be distributed or replicated under copyright laws!</p>
+  </div>
+</footer>
+
+
 <!-- Load jQuery and Bootstrap JS -->
 <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.2.1/jquery.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.12.9/umd/popper.min.js"></script>
-<script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/js/bootstrap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"
+        integrity="sha384-I7E8VVD/ismYTF4hNIPjVp/Zjvgyol6VFvRkX/vR+Vc4jQkC+hVqc2pM8ODewa9r" crossorigin="anonymous"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.min.js"
+        integrity="sha384-G/EV+4j2dNv+tEPo3++6LCgdCROaejBqfUeNjuKAiuXbjrxilcCdDz6ZAVfHWe1Y" crossorigin="anonymous"></script>
+
 
 <!-- Load our own JS file -->
 <!-- The path is relative to single-star.html, since these two files are in the same directory -->

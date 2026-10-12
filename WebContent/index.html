@@ -1,9 +1,4 @@
-<!-- This example is following frontend and backend separation.
-
-    This .html performs two steps:
-    1. Create a html template skeleton, with all the elements defined (some left empty) and named with ids.
-    2. Load index.js to populate the data into empty elements.
-    -->
+<!-- Fabflix Homepage -->
 
 <!doctype html>
 <html lang="en">
@@ -14,44 +9,172 @@
           content="width=device-width, initial-scale=1, shrink-to-fit=no">
 
     <!-- Bootstrap CSS -->
-    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css"
-          integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm" crossorigin="anonymous">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
 
     <title>Movie List</title>
 </head>
 <body>
 
+<!-- Source: https://getbootstrap.com/docs/5.3/components/navbar/#how-it-works | Modified for Fabflix -->
+<nav class="navbar navbar-expand-lg bg-primary-subtle bg-body-tertiary">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="index.html">Fabflix</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarSupportedContent">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item">
+                    <a class="nav-link active" aria-current="page" href="movies.html">Movies</a>
+                </li>
 
-<h1>Movies</h1>
+                <li class="nav-item">
+                    <a class="nav-link disabled" aria-disabled="true">Coming Soon...</a>
+                </li>
+            </ul>
+            <h5 class="navbar-text">The #1 Movie Site in CS122B</h5>
+        </div>
+    </div>
+</nav>
 
-<!-- Id "star_table" is useful for jQuery to find the html element with id, class here is mapping to Bootstrap defined class CSS -->
-<table id=movie_table class="table table-striped">
-    <!-- Create a table header -->
-    <thead>
-    <tr>
-        <!-- Titles of each column-->
-        <th>Title</th>
-        <th>Year</th>
-        <th>Director</th>
-        <th>Genres</th>
-        <th>Stars</th>
-        <th>Rating</th>
-    </tr>
-    </thead>
-    <!-- Table body is left empty here, will be populated with the data retrieved with index.js -->
-    <!-- Again, id "star_table_body" is useful for jQuery to find this html element -->
-    <tbody id=movie_table_body></tbody>
-</table>
+<section class="py-5 text-center container">
+    <div class="row py-lg-5">
+        <div class="col-lg-6 col-md-8 mx-auto">
+            <h1 class="fw-light">Fabflix</h1>
+            <p class="lead text-body-secondary">
+                Watch the latest hits and yesterday's favorites on Fabflix.
+            </p>
+            <p>
+                <a href="movies.html" class="btn btn-primary my-2">Browser Movies</a>
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- From Bootstrap's album example (TODO: Needs to be modified for Fabflix) -->
+<div class="album py-5 bg-body-tertiary">
+    <div class="container">
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-3">
+            <!-- first movie -->
+            <div class="col" style="height: 400px; width: 400px;">
+                <div class="card shadow-sm h-100 d-flex flex-column">
+                    <div id = "icon0">
+                    </div>
+                    <div class="card-body d-flex flex-column justify-content-between">
+                        <p id="details0" class="card-text overflow-hidden" style="max-height: 100px;"></p>
+                        <div class="d-flex justify-content-between align-items-center mt-auto">
+                            <div id="view0" class="btn-group">
+                                <!-- <button type="button" class="btn btn-sm btn-outline-secondary">View</button> -->
+                            </div>
+                            <small id="rating0" class="text-body-secondary"></small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- second movie -->
+            <div class="col" style="height: 400px; width: 400px;">
+                <div class="card shadow-sm h-100 d-flex flex-column">
+                    <div id = "icon1">
+                    </div>
+                    <div class="card-body d-flex flex-column justify-content-between">
+                        <p id="details1" class="card-text overflow-hidden" style="max-height: 100px;"></p>
+                        <div class="d-flex justify-content-between align-items-center mt-auto">
+                            <div id="view1" class="btn-group">
+                                <!-- <button type="button" class="btn btn-sm btn-outline-secondary">View</button> -->
+                            </div>
+                            <small id="rating1" class="text-body-secondary"></small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- third movie -->
+            <div class="col" style="height: 400px; width: 400px;">
+                <div class="card shadow-sm h-100 d-flex flex-column">
+                    <div id = "icon2">
+
+                    </div>
+                    <div class="card-body d-flex flex-column justify-content-between">
+                        <p id="details2" class="card-text overflow-hidden" style="max-height: 100px;"></p>
+                        <div class="d-flex justify-content-between align-items-center mt-auto">
+                            <div id="view2" class="btn-group">
+                                <!-- <button type="button" class="btn btn-sm btn-outline-secondary">View</button> -->
+                            </div>
+                            <small id="rating2" class="text-body-secondary"></small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- fourth movie -->
+            <div class="col" style="height: 400px; width: 400px;">
+                <div class="card shadow-sm h-100 d-flex flex-column">
+                    <div id = "icon3">
+                    </div>
+                    <div class="card-body d-flex flex-column justify-content-between">
+                        <p id="details3" class="card-text overflow-hidden" style="max-height: 100px;"></p>
+                        <div class="d-flex justify-content-between align-items-center mt-auto">
+                            <div id="view3" class="btn-group">
+                                <!-- <button type="button" class="btn btn-sm btn-outline-secondary">View</button> -->
+                            </div>
+                            <small id="rating3" class="text-body-secondary"></small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- fifth movie -->
+            <div class="col" style="height: 400px; width: 400px;">
+                <div class="card shadow-sm h-100 d-flex flex-column">
+                    <div id = "icon4">
+                    </div>
+                    <div class="card-body d-flex flex-column justify-content-between">
+                        <p id="details4" class="card-text overflow-hidden" style="max-height: 100px;"></p>
+                        <div class="d-flex justify-content-between align-items-center mt-auto">
+                            <div id="view4" class="btn-group">
+                                <!-- <button type="button" class="btn btn-sm btn-outline-secondary">View</button> -->
+                            </div>
+                            <small id="rating4" class="text-body-secondary"></small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- sixth movie -->
+            <div class="col" style="height: 400px; width: 400px;">
+                <div class="card shadow-sm h-100 d-flex flex-column">
+                    <div id = "icon5">
+                    </div>
+                    <div class="card-body d-flex flex-column justify-content-between">
+                        <p id="details5" class="card-text overflow-hidden" style="max-height: 100px;"></p>
+                        <div class="d-flex justify-content-between align-items-center mt-auto">
+                            <div id="view5" class="btn-group">
+                                <!-- <button type="button" class="btn btn-sm btn-outline-secondary">View</button> -->
+                            </div>
+                            <small id="rating5" class="text-body-secondary"></small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<footer class="text-body-secondary bg-secondary-subtle py-5">
+    <div class="container">
+        <p class="float-end mb-1">
+            <a href="#">Back to top</a>
+        </p>
+        <p class="mb-1">Fabflix &copy; 2026. This site cannot be distributed or replicated under copyright laws!</p>
+    </div>
+</footer>
 
 <!-- Load jQuery and Bootstrap JS -->
 <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.2.1/jquery.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.12.9/umd/popper.min.js"></script>
-<script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/js/bootstrap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"
+        integrity="sha384-I7E8VVD/ismYTF4hNIPjVp/Zjvgyol6VFvRkX/vR+Vc4jQkC+hVqc2pM8ODewa9r" crossorigin="anonymous"></script>
 
-<!-- Load our own JS file -->
-<!-- The path is relative to index.html, since these two files are in the same directory -->
-<!-- Note the url does not contain a "/" in the beginning, which means the url is relative to current path
-     otherwise the url is relative to the root path-->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.min.js"
+        integrity="sha384-G/EV+4j2dNv+tEPo3++6LCgdCROaejBqfUeNjuKAiuXbjrxilcCdDz6ZAVfHWe1Y" crossorigin="anonymous"></script>
+
 <script src="index.js"></script>
 </body>
 
