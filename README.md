@@ -1,5 +1,15 @@
 # CS-122b-project1-team-null
 
+## Project 1 Submission
+**Project Demo Video URL:** https://youtu.be/ehlkr7cwRNY
+
+Contributions:
+
+Anish Venkatesalu worked on the movies page, and home page.
+
+Vaibhav Satish worked on the single movie and star page.
+
+
 ### Deployment 
 > Note: To run `deploy.sh` you must be in the `cs122b-project1-null/` directory
 
