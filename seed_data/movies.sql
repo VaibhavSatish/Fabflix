@@ -9050,4 +9050,4 @@ INSERT INTO movies VALUES('tt0405069','Kabhi Kranti Kabhi Jung',2004,'Haresh');
 INSERT INTO movies VALUES('tt0427865','Simon, el gran varón',2002,'Miguel Barreda-Delgado');
 INSERT INTO movies VALUES('tt0289132','A Conversation with an Alien',2001,'Geoffrey Hartig');
 INSERT INTO movies VALUES('tt0257447','Black Diamond',2001,'Gunnar Walther');
-
+COMMIT;

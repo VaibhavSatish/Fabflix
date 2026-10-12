@@ -21,3 +21,4 @@ INSERT INTO genres VALUES(20,'Sport');
 INSERT INTO genres VALUES(21,'Thriller');
 INSERT INTO genres VALUES(22,'War');
 INSERT INTO genres VALUES(23,'Western');
+COMMIT;

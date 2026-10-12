@@ -79919,3 +79919,4 @@ INSERT INTO stars_in_movies VALUES('nm0310329','tt0499469');
 INSERT INTO stars_in_movies VALUES('nm0386640','tt0499469');
 INSERT INTO stars_in_movies VALUES('nm1719631','tt0499469');
 INSERT INTO stars_in_movies VALUES('nm1391090','tt0499469');
+COMMIT;

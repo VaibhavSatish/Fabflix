@@ -515,4 +515,4 @@ INSERT INTO credit_cards VALUES('7788 9988 7766 5544', 'Amanda', 'Smith', '2007/
 INSERT INTO credit_cards VALUES('8899 8877 6655 4433', 'Lindsey', 'Hunter', '2005/07/04');
 INSERT INTO credit_cards VALUES('9988 7766 5544 3322', 'Mike', 'Lee', '2006/01/01');
 INSERT INTO credit_cards VALUES('0011 2233 4455 6677', 'Bill', 'Wang', '2009/09/07');
-
+COMMIT;

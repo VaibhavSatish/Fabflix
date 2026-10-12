@@ -60148,3 +60148,4 @@ INSERT INTO stars (id, name) VALUES('nm9370524','Val Popovic');
 INSERT INTO stars (id, name) VALUES('nm9370534','David Watkins');
 INSERT INTO stars (id, name) VALUES('nm9422830','Bo-Ling So');
 INSERT INTO stars (id, name) VALUES('nm9423080','Balázs Jurásek');
+COMMIT;

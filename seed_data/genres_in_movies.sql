@@ -15613,3 +15613,4 @@ INSERT INTO genres_in_movies VALUES(7,'tt0499467');
 INSERT INTO genres_in_movies VALUES(9,'tt0499469');
 INSERT INTO genres_in_movies VALUES(16,'tt0499469');
 INSERT INTO genres_in_movies VALUES(3,'tt0499469');
+COMMIT;

@@ -451,3 +451,4 @@ INSERT INTO customers VALUES(658017, 'Lindsey', 'Hunter', '8899 8877 6655 4433',
 INSERT INTO customers VALUES(658018, 'Amanda', 'Smith', '7788 9988 7766 5544', '12 Neighbors Lake Forest, Ca 92630', 'Aman@yahoo.com', 'pw18');
 INSERT INTO customers VALUES(658019, 'Jim', 'Ruiz', '6677 8899 8877 6655', '1234 Abcd Irvine, Ca 92612', 'jimjim@yahoo.com', 'pw19');
 INSERT INTO customers VALUES(658020, 'Jeff', 'Hunter', '5566 7788 9988 7766', '56 Street2 Huntington Beach, Ca 98764', 'jhunter@yahoo.com', 'pw20');
+COMMIT;
