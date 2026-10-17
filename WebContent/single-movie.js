@@ -57,8 +57,25 @@ function handleResult(resultData) {
     }
     rowHTML += "</td>";
     rowHTML += "<td>" + movie["movie_rating"] + "</td>";
+    rowHTML += '<td><button id="add_to_cart_btn" class="btn btn-primary">Add to Cart</button></td>';
     rowHTML += "</tr>";
     movieTableBodyElement.append(rowHTML);
+    jQuery("#add_to_cart_btn").click(function () {
+        let movieTitle = movie["movie_title"];
+
+        jQuery.ajax({
+            dataType: "json",
+            method: "GET",
+            url: "api/cart?newItem=" + encodeURIComponent(movieTitle),
+            success: (result) => {
+                console.log("Added to cart successfully", result);
+                alert('Successfully added "' + movieTitle + '" to cart! Total items: ' + result.totalItems);
+            },
+            error: (errorData) => {
+                console.error("Failed to add to cart", errorData);
+            }
+        });
+    });
 }
 /**
  * Once this .js is loaded, following scripts will be executed by the browser\

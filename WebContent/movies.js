@@ -59,12 +59,28 @@ function handleMoviesResult(resultData) {
         }
         rowHTML += "</td>";
         rowHTML += "<td>" + resultData[i]["movie_rating"] + "</td>";
-
+        rowHTML += '<td><button class="btn btn-primary add-to-cart-btn" data-movie-title="' + resultData[i]["movie_title"] + '">Add to Cart</button></td>';
         rowHTML += "</tr>";
 
         // Append the row created to the table body, which will refresh the page
         movieTableBodyElement.append(rowHTML);
     }
+    movieTableBodyElement.on("click", ".add-to-cart-btn", function () {
+            let movieTitle = jQuery(this).attr("data-movie-title");
+
+            jQuery.ajax({
+                dataType: "json",
+                method: "GET",
+                url: "api/cart?newItem=" + encodeURIComponent(movieTitle),
+                success: (result) => {
+                    console.log("Added to cart successfully", result);
+                    alert('Successfully added "' + movieTitle + '" to cart! Total items: ' + result.totalItems);
+                },
+                error: (errorData) => {
+                    console.error("Failed to add to cart", errorData);
+                }
+            });
+        });
 }
 
 
