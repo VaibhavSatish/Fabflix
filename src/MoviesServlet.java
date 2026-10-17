@@ -12,6 +12,7 @@ import javax.sql.DataSource;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Statement;
 
@@ -38,6 +39,8 @@ public class MoviesServlet extends HttpServlet {
 
         response.setContentType("application/json"); // Response mime type
 
+        String genreName = request.getParameter("genre");
+
         // Output stream to STDOUT
         PrintWriter out = response.getWriter();
 
@@ -45,36 +48,69 @@ public class MoviesServlet extends HttpServlet {
         try (Connection conn = dataSource.getConnection()) {
 
             // Declare our statement
-            Statement statement = conn.createStatement();
 
-            String query =    """
-                            
-                            WITH top_20_movies AS (
-                                SELECT m.id, m.title, m.year, m.director, r.rating
-                                FROM movies m
-                                JOIN ratings r ON m.id = r.movie_id
-                                ORDER BY r.rating DESC
-                                LIMIT 20
-                            )
-                            
-                            SELECT
-                              tm.id,
-                              tm.title,
-                              tm.year,
-                              tm.director,
-                              SUBSTRING_INDEX(GROUP_CONCAT(DISTINCT g.name SEPARATOR ', '), ', ', 3) AS genres,
-                              SUBSTRING_INDEX(GROUP_CONCAT(DISTINCT s.name SEPARATOR ', '), ', ', 3) AS stars,
-                              tm.rating
-                              FROM top_20_movies tm
-                              LEFT JOIN genres_in_movies gim ON tm.id = gim.movie_id
-                              LEFT JOIN genres g ON gim.genre_id = g.id
-                              LEFT JOIN stars_in_movies sim ON sim.movie_id = tm.id
-                              LEFT JOIN stars s ON sim.star_id = s.id
-                              GROUP BY tm.id, tm.title, tm.year, tm.director, tm.rating
-                              ORDER BY tm.rating DESC;
-                            """;
+            String query;
+            if (genreName != null) {
+                query = """
+                        WITH filtered_movies AS (
+                            SELECT m.id, m.title, m.year, m.director, r.rating
+                            FROM movies m
+                            JOIN ratings r ON m.id = r.movie_id
+                            JOIN genres_in_movies gim ON m.id = gim.movie_id
+                            JOIN genres g ON g.id = gim.genre_id
+                            WHERE g.name = ?
+                        )
+                        SELECT 
+                          fm.id,
+                          fm.title,
+                          fm.year,
+                          fm.director,
+                          SUBSTRING_INDEX(GROUP_CONCAT(DISTINCT g.name SEPARATOR ', '), ', ', 3) AS genres,
+                          SUBSTRING_INDEX(GROUP_CONCAT(DISTINCT s.name SEPARATOR ', '), ', ', 3) AS stars,
+                          fm.rating
+                        FROM filtered_movies fm
+                        LEFT JOIN genres_in_movies gim ON fm.id = gim.movie_id
+                        LEFT JOIN genres g ON gim.genre_id = g.id
+                        LEFT JOIN stars_in_movies sim ON sim.movie_id = fm.id
+                        LEFT JOIN stars s ON sim.star_id = s.id
+                        GROUP BY fm.id, fm.title, fm.year, fm.director, fm.rating;
+                        """;
+
+            }
+            else {
+                 query =        """
+                                WITH top_20_movies AS (
+                                    SELECT m.id, m.title, m.year, m.director, r.rating
+                                    FROM movies m
+                                    JOIN ratings r ON m.id = r.movie_id
+                                    ORDER BY r.rating DESC
+                                    LIMIT 20
+                                )
+                                
+                                SELECT
+                                  tm.id,
+                                  tm.title,
+                                  tm.year,
+                                  tm.director,
+                                  SUBSTRING_INDEX(GROUP_CONCAT(DISTINCT g.name SEPARATOR ', '), ', ', 3) AS genres,
+                                  SUBSTRING_INDEX(GROUP_CONCAT(DISTINCT s.name SEPARATOR ', '), ', ', 3) AS stars,
+                                  tm.rating
+                                  FROM top_20_movies tm
+                                  LEFT JOIN genres_in_movies gim ON tm.id = gim.movie_id
+                                  LEFT JOIN genres g ON gim.genre_id = g.id
+                                  LEFT JOIN stars_in_movies sim ON sim.movie_id = tm.id
+                                  LEFT JOIN stars s ON sim.star_id = s.id
+                                  GROUP BY tm.id, tm.title, tm.year, tm.director, tm.rating
+                                  ORDER BY tm.rating DESC;
+                                """;
+            }
             // Perform the query
-            ResultSet rs = statement.executeQuery(query);
+            PreparedStatement statement = conn.prepareStatement(query);
+            if (genreName != null) {
+                statement.setString(1, genreName);
+            }
+
+            ResultSet rs = statement.executeQuery();
 
             JsonArray jsonArray = new JsonArray();
 
