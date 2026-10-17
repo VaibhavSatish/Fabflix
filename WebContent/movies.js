@@ -66,10 +66,6 @@ function handleMoviesResult(resultData) {
         rowHTML += "</tr>";
 
         movieTableBodyElement.append(rowHTML);
-        rowHTML += "</tr>";
-
-        // Append the row created to the table body, which will refresh the page
-        movieTableBodyElement.append(rowHTML);
     }
     movieTableBodyElement.on("click", ".add-to-cart-btn", function () {
             let movieTitle = jQuery(this).attr("data-movie-title");

@@ -11,9 +11,10 @@ function handleCartResult(resultData) {
 
     let items = resultData["items"];
     let totalItems = resultData["totalItems"];
+    let total_count = 0;
+    let price = 6.99;
 
     // Populate total items count if element exists
-    jQuery("#total_items_count").text(totalItems);
 
     let rowHTML = "";
     if (items.length === 0) {
@@ -21,12 +22,40 @@ function handleCartResult(resultData) {
     } else {
         for (let i = 0; i < items.length; i++) {
             rowHTML += "<tr>";
-            rowHTML += "<td>" + items[i].quantity + "</td>";
+            total_count += items[i].quantity;
+            rowHTML += `<td>
+                <button class="btn btn-sm btn-outline-danger me-1" onclick="updateQuantity('${items[i].title}', 'decrease')">-</button>
+                <span class="px-2">${items[i].quantity}</span>
+                <button class="btn btn-sm btn-outline-success ms-1" onclick="updateQuantity('${items[i].title}', 'increase')">+</button>
+            </td>`;
             rowHTML += "<td>" + items[i].title + "</td>";
+            rowHTML += "<td>" + price + "$" + "</td>";
+            rowHTML += `<td><button class="btn btn-sm btn-outline-danger" onClick="updateQuantity('${items[i].title}', 'delete')">`;
+            rowHTML += `    <img src="images/trash.png" alt="Delete" style="width: 16px; height: 16px; vertical-align: middle;">`;
+            rowHTML += `  </button></td>`;
             rowHTML += "</tr>";
         }
     }
+
     cartTableBodyElement.append(rowHTML);
+    jQuery("#total_items_count").text(`Total Number of Movies: ${total_count}`);
+    jQuery("#total_price").text(`Total: ${(total_count * price).toFixed(2)}$`);
+}
+
+function updateQuantity(itemTitle, action) {
+    jQuery.ajax({
+        dataType: "json",
+        method: "GET",
+        url: "api/cart",
+        data: {
+            title: itemTitle,
+            action: action // Sends "increase" or "decrease"
+        },
+        success: (resultData) => handleCartResult(resultData),
+        error: (jqXHR, textStatus, errorThrown) => {
+            console.error("Error updating cart quantity:", textStatus, errorThrown);
+        }
+    });
 }
 
 // Fetch cart items when the page loads
