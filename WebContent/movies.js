@@ -1,3 +1,4 @@
+
 /**
  * This example is following frontend and backend separation.
  *
@@ -73,6 +74,8 @@ function handleMoviesResult(resultData) {
  */
 
 // Makes the HTTP GET request and registers on success callback function handleStarResult
+
+
 jQuery.ajax({
     dataType: "json", // Setting return data type
     method: "GET", // Setting request method
