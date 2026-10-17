@@ -21,8 +21,8 @@ function handleCartResult(resultData) {
     } else {
         for (let i = 0; i < items.length; i++) {
             rowHTML += "<tr>";
-            rowHTML += "<td>" + (i + 1) + "</td>";
-            rowHTML += "<td>" + items[i] + "</td>";
+            rowHTML += "<td>" + items[i].quantity + "</td>";
+            rowHTML += "<td>" + items[i].title + "</td>";
             rowHTML += "</tr>";
         }
     }

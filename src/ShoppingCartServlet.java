@@ -18,6 +18,8 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 
 @WebServlet(name = "ShoppingCartServlet", urlPatterns = "/api/cart")
 
@@ -29,16 +31,15 @@ public class ShoppingCartServlet extends HttpServlet {
         response.setCharacterEncoding("UTF-8");
         // Retrieves data named "previousItems" from session
         @SuppressWarnings("unchecked")
-        ArrayList<String> previousItems = (ArrayList<String>) session.getAttribute("previousItems");
+        HashMap<String, Integer> previousItems = (HashMap<String, Integer>) session.getAttribute("previousItems");
 
         // If "previousItems" is not found it means this is a new user so we create a new previousItems
         // ArrayList for the user
         if (previousItems == null) {
-            // Add the newly created ArrayList to session, so that it could be retrieved next time
-            previousItems = new ArrayList<>();
+            // Initialize a new HashMap to store items and their quantities
+            previousItems = new HashMap<>();
             session.setAttribute("previousItems", previousItems);
         }
-
         // Log to localhost log
         request.getServletContext().log("getting " + previousItems.size() + " items");
         // Get parameter that sent by GET request url
@@ -47,18 +48,32 @@ public class ShoppingCartServlet extends HttpServlet {
         response.setCharacterEncoding("UTF-8");
         PrintWriter out = response.getWriter();
         JsonArray jsonArray = new JsonArray();
-        synchronized (previousItems) {
-            if (newItem != null) {
-                previousItems.add(newItem);
+        int count = 0;
+        String quantityStr = request.getParameter("quantity");
+        int quantityToAdd = 1;
+        if (quantityStr != null) {
+            try {
+                quantityToAdd = Integer.parseInt(quantityStr);
+            } catch (NumberFormatException e) {
+                quantityToAdd = 1;
             }
         }
+
         synchronized (previousItems) {
-            for (String item : previousItems) {
-                jsonArray.add(item);
+            if (newItem != null && !newItem.trim().isEmpty()) {
+                previousItems.put(newItem, previousItems.getOrDefault(newItem, 0) + quantityToAdd);
+            }
+
+            for (Map.Entry<String, Integer> entry : previousItems.entrySet()) {
+                count += 1;
+                JsonObject itemObj = new JsonObject();
+                itemObj.addProperty("title", entry.getKey());
+                itemObj.addProperty("quantity", entry.getValue());
+                jsonArray.add(itemObj);
             }
         }
         JsonObject jsonObject = new JsonObject();
-        jsonObject.addProperty("totalItems", previousItems.size());
+        jsonObject.addProperty("totalItems", count);
         jsonObject.add("items", jsonArray);
 
         // Send response

@@ -57,19 +57,23 @@ function handleResult(resultData) {
     }
     rowHTML += "</td>";
     rowHTML += "<td>" + movie["movie_rating"] + "</td>";
-    rowHTML += '<td><button id="add_to_cart_btn" class="btn btn-primary">Add to Cart</button></td>';
+    rowHTML += '<td>' +
+        '<input type="number" id="quantity" value="1" min="1" style="width: 50px; margin-right: 5px;" />' +
+        '<button id="add_to_cart_btn" class="btn btn-primary">Add to Cart</button>' +
+        '</td>';
     rowHTML += "</tr>";
     movieTableBodyElement.append(rowHTML);
     jQuery("#add_to_cart_btn").click(function () {
         let movieTitle = movie["movie_title"];
+        let quantity = jQuery("#quantity").val();
 
         jQuery.ajax({
             dataType: "json",
             method: "GET",
-            url: "api/cart?newItem=" + encodeURIComponent(movieTitle),
+            url: "api/cart?newItem=" + encodeURIComponent(movieTitle) + "&quantity=" + quantity,
             success: (result) => {
                 console.log("Added to cart successfully", result);
-                alert('Successfully added "' + movieTitle + '" to cart! Total items: ' + result.totalItems);
+                alert('Successfully added ' + quantity + ' of "' + movieTitle + '" to cart!');
             },
             error: (errorData) => {
                 console.error("Failed to add to cart", errorData);
