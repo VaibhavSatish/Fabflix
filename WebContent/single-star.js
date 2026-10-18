@@ -1,3 +1,4 @@
+
 /**
  * Retrieve parameter from request URL, matching by parameter name
  * @param target String
@@ -32,7 +33,7 @@ function handleResult(resultData) {
     // Populate the star table
     let starTableBodyElement = jQuery("#star_table_body");
 
-    // Concatenate the html tags with resultData jsonObject to create table rows
+    // Concatenate the HTML tags with resultData jsonObject to create table rows
     let rowHTML = "";
     rowHTML += "<tr>";
     rowHTML += "<td>" + '<a href="movies.html">' + "List" + '</a>' + "</td>";
@@ -66,6 +67,7 @@ function handleResult(resultData) {
 let Id = getParameterByName('id');
 
 // Makes the HTTP GET request and registers on success callback function handleResult
+
 jQuery.ajax({
     dataType: "json",  // Setting return data type
     method: "GET",// Setting request method

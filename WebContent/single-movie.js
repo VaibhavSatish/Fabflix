@@ -1,3 +1,4 @@
+
 /**
  * Retrieve parameter from request URL, matching by parameter name
  * @param target String
@@ -34,7 +35,7 @@ function handleResult(resultData) {
     // Concatenate the html tags with resultData jsonObject to create table rows
     let rowHTML = "";
     rowHTML += "<tr>";
-    rowHTML += "<td>" + '<a href="index.html">' + "List" + '</a>' + "</td>";
+    rowHTML += "<td>" + '<a href="movies.html">' + "List" + '</a>' + "</td>";
     rowHTML += "<td>" + movie["movie_title"] + "</td>";
     rowHTML += "<td>" + movie["movie_year"] + "</td>";
     rowHTML += "<td>" + movie["movie_director"] + "</td>";
@@ -89,6 +90,8 @@ function handleResult(resultData) {
 let Id = getParameterByName('id');
 
 // Makes the HTTP GET request and registers on success callback function handleResult
+
+
 jQuery.ajax({
     dataType: "json",  // Setting return data type
     method: "GET",// Setting request method
