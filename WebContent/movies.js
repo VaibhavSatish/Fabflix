@@ -81,8 +81,12 @@ function handleMoviesResult(resultData) {
                     console.log("Added to cart successfully", result);
                     alert('Successfully added ' + quantity + ' of "' + movieTitle + '" to cart!');
                 },
-                error: (errorData) => {
-                    console.error("Failed to add to cart", errorData);
+                error: (jqXHR) => {
+                    if (jqXHR.status === 401) {
+                        window.location.href = "login.html";
+                        return;
+                    }
+                    console.error("Failed to add to cart", jqXHR);
                 }
             });
         });

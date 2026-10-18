@@ -48,6 +48,19 @@ public class ShoppingCartServlet extends HttpServlet {
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
         PrintWriter out = response.getWriter();
+
+        boolean mutating = itemTitle != null && !itemTitle.trim().isEmpty();
+        Boolean isAuth = (Boolean) session.getAttribute("authenticated");
+        if (mutating && !Boolean.TRUE.equals(isAuth)) {
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            JsonObject error = new JsonObject();
+            error.addProperty("errorMessage", "Login required");
+            out.write(error.toString());
+            out.flush();
+            out.close();
+            return;
+        }
+
         JsonArray jsonArray = new JsonArray();
         int count = 0;
         String action = request.getParameter("action");

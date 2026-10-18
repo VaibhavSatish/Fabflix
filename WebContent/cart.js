@@ -54,6 +54,10 @@ function updateQuantity(itemTitle, action) {
         },
         success: (resultData) => handleCartResult(resultData),
         error: (jqXHR, textStatus, errorThrown) => {
+            if (jqXHR.status === 401) {
+                window.location.href = "login.html";
+                return;
+            }
             console.error("Error updating cart quantity:", textStatus, errorThrown);
         }
     });
