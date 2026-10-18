@@ -54,6 +54,7 @@ CREATE TABLE sales(
     customer_id INTEGER NOT NULL,
     movie_id VARCHAR(10) NOT NULL,
     sale_date DATE NOT NULL,
+    quantity INTEGER DEFAULT 1 NOT NULL, 
 
     FOREIGN KEY (customer_id) REFERENCES customers(id),
     FOREIGN KEY (movie_id) REFERENCES movies(id)
