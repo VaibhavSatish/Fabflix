@@ -40,6 +40,7 @@ public class MoviesServlet extends HttpServlet {
         response.setContentType("application/json"); // Response mime type
 
         String genreName = request.getParameter("genre");
+        String pageParam = request.getParameter("page");
 
         // Output stream to STDOUT
         PrintWriter out = response.getWriter();
@@ -59,6 +60,8 @@ public class MoviesServlet extends HttpServlet {
                             JOIN genres_in_movies gim ON m.id = gim.movie_id
                             JOIN genres g ON g.id = gim.genre_id
                             WHERE g.name = ?
+                            ORDER BY r.rating DESC, m.title ASC
+                            LIMIT ? OFFSET ?
                         )
                         SELECT 
                           fm.id,
@@ -73,7 +76,8 @@ public class MoviesServlet extends HttpServlet {
                         LEFT JOIN genres g ON gim.genre_id = g.id
                         LEFT JOIN stars_in_movies sim ON sim.movie_id = fm.id
                         LEFT JOIN stars s ON sim.star_id = s.id
-                        GROUP BY fm.id, fm.title, fm.year, fm.director, fm.rating;
+                        GROUP BY fm.id, fm.title, fm.year, fm.director, fm.rating
+                        ORDER BY fm.rating DESC, fm.title ASC;
                         """;
 
             }
@@ -109,6 +113,20 @@ public class MoviesServlet extends HttpServlet {
             if (genreName != null) {
                 statement.setString(1, genreName);
             }
+            if (pageParam != null) {
+
+
+                int page = Integer.parseInt(pageParam);
+                if (page < 1) {
+                    page = 1;
+                }
+
+                int limit = 20;
+                int offset = (page - 1) * limit;
+                statement.setInt(2, limit);
+                statement.setInt(3, offset);
+            }
+
 
             ResultSet rs = statement.executeQuery();
 
