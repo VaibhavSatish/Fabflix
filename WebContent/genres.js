@@ -2,7 +2,7 @@ function handleGenresResult(resultData) {
     let genreListElement = jQuery('#genre_list');
     let listElements = "";
     for (const genre of resultData) {
-        listElements += '<div class="col">' + '<a href="search.html?genre=' + genre +'">' + genre + '</a>' + '</div>';
+        listElements += '<div class="col">' + '<a href="movies.html?genre=' + genre +'&page=1">' + genre + '</a>' + '</div>';
     }
     genreListElement.append(listElements);
 }
