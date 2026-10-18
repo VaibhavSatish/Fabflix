@@ -38,7 +38,8 @@ function handleCartResult(resultData) {
     }
 
     cartTableBodyElement.append(rowHTML);
-    jQuery("#total_items_count").text(`Total Number of Movies: ${total_count}`);
+    jQuery("#total_movies_count").text(`Total Number of Unique Movies: ${totalItems}`);
+    jQuery("#total_items_count").text(`Total Number of Items: ${total_count}`);
     jQuery("#total_price").text(`Total: ${(total_count * price).toFixed(2)}$`);
 }
 
