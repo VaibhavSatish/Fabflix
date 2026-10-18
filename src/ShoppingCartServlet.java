@@ -49,9 +49,8 @@ public class ShoppingCartServlet extends HttpServlet {
         response.setCharacterEncoding("UTF-8");
         PrintWriter out = response.getWriter();
 
-        boolean mutating = itemTitle != null && !itemTitle.trim().isEmpty();
         Boolean isAuth = (Boolean) session.getAttribute("authenticated");
-        if (mutating && !Boolean.TRUE.equals(isAuth)) {
+        if (!Boolean.TRUE.equals(isAuth)) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             JsonObject error = new JsonObject();
             error.addProperty("errorMessage", "Login required");

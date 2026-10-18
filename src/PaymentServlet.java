@@ -40,6 +40,18 @@ public class PaymentServlet extends HttpServlet {
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
         PrintWriter out = response.getWriter();
+
+        Boolean isAuth = (Boolean) session.getAttribute("authenticated");
+        if (!Boolean.TRUE.equals(isAuth)) {
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            JsonObject error = new JsonObject();
+            error.addProperty("errorMessage", "Login required");
+            out.write(error.toString());
+            out.flush();
+            out.close();
+            return;
+        }
+
         JsonArray jsonArray = new JsonArray();
         int count = 0;
         String action = request.getParameter("action");

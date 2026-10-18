@@ -71,6 +71,10 @@ jQuery(document).ready(() => {
         url: "api/cart",
         success: (resultData) => handleCartResult(resultData),
         error: (jqXHR, textStatus, errorThrown) => {
+            if (jqXHR.status === 401) {
+                window.location.href = "login.html";
+                return;
+            }
             console.error("Error fetching cart data:", textStatus, errorThrown);
         }
     });

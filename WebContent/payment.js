@@ -65,6 +65,10 @@ function handlePaymentSubmit(submitEvent) {
         data: jQuery("#payment_processing").serialize(),
         success: (resultData) => handlePaymentResult(resultData),
         error: (jqXHR, textStatus, errorThrown) => {
+            if (jqXHR.status === 401) {
+                window.location.href = "login.html";
+                return;
+            }
             console.error("Error submitting order:", textStatus, errorThrown);
             jQuery("#error_message").text("Server error. Please try again later.").show();
         }
@@ -80,6 +84,10 @@ jQuery(document).ready(() => {
         url: "api/payment",
         success: (resultData) => handleCartResult(resultData),
         error: (jqXHR, textStatus, errorThrown) => {
+            if (jqXHR.status === 401) {
+                window.location.href = "login.html";
+                return;
+            }
             console.error("Error fetching cart data:", textStatus, errorThrown);
         }
     });

@@ -43,14 +43,22 @@ public class OrderServlet extends HttpServlet {
         PrintWriter out = response.getWriter();
         JsonObject responseJsonObject = new JsonObject();
 
+        HttpSession session = request.getSession();
+        Boolean isAuth = (Boolean) session.getAttribute("authenticated");
+        if (!Boolean.TRUE.equals(isAuth)) {
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            responseJsonObject.addProperty("errorMessage", "Login required");
+            out.write(responseJsonObject.toString());
+            out.close();
+            return;
+        }
+
         // Retrieve form fields from POST body
         String firstName = request.getParameter("firstName");
         String lastName = request.getParameter("lastName");
         String cardNumber = request.getParameter("cardNumber");
         String expirationDateStr = request.getParameter("expirationDate");
 
-        // Retrieve session data
-        HttpSession session = request.getSession();
         Integer customerId = (Integer) session.getAttribute("customerId");
 
         @SuppressWarnings("unchecked")
