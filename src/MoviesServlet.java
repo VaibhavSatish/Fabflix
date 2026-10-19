@@ -12,17 +12,18 @@ import javax.sql.DataSource;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
 
-
-// Declaring a WebServlet called MovieServlet, which maps to url "/api/movies"
 @WebServlet(name = "MoviesServlet", urlPatterns = "/api/movies")
 public class MoviesServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
 
     private DataSource dataSource;
 
+    @Override
     public void init(ServletConfig config) {
         try {
             dataSource = (DataSource) new InitialContext().lookup("java:comp/env/jdbc/moviedb");
@@ -31,101 +32,179 @@ public class MoviesServlet extends HttpServlet {
         }
     }
 
-    /**
-     * @see HttpServlet#doGet(HttpServletRequest request, HttpServletResponse response)
-     */
+    @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
 
-        response.setContentType("application/json"); // Response mime type
+        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
 
-        // Output stream to STDOUT
+        String genreName = request.getParameter("genre");
+        String startingTitleName = request.getParameter("starting");
+        String titleName = request.getParameter("title");
+        String year = request.getParameter("year");
+        String directorName = request.getParameter("director");
+        String starName = request.getParameter("starName");
+        String pageParam = request.getParameter("page");
+
+        // Set pagination (default to page 1, 20 items per page)
+        int page = 1;
+        if (pageParam != null) {
+            try {
+                page = Math.max(1, Integer.parseInt(pageParam));
+            } catch (NumberFormatException ignored) {}
+        }
+        int limit = 20;
+        int offset = (page - 1) * limit;
+
         PrintWriter out = response.getWriter();
 
-        // Get a connection from dataSource and let resource manager close the connection after usage.
         try (Connection conn = dataSource.getConnection()) {
 
-            // Declare our statement
-            Statement statement = conn.createStatement();
+            StringBuilder queryBuilder = new StringBuilder();
+            List<Object> queryParams = new ArrayList<>();
 
-            String query =    """
-                            
-                            WITH top_20_movies AS (
-                                SELECT m.id, m.title, m.year, m.director, r.rating
-                                FROM movies m
-                                JOIN ratings r ON m.id = r.movie_id
-                                ORDER BY r.rating DESC
-                                LIMIT 20
-                            )
-                            
-                            SELECT
-                              tm.id,
-                              tm.title,
-                              tm.year,
-                              tm.director,
-                              SUBSTRING_INDEX(GROUP_CONCAT(DISTINCT g.name SEPARATOR ', '), ', ', 3) AS genres,
-                              SUBSTRING_INDEX(GROUP_CONCAT(DISTINCT s.name SEPARATOR ', '), ', ', 3) AS stars,
-                              tm.rating
-                              FROM top_20_movies tm
-                              LEFT JOIN genres_in_movies gim ON tm.id = gim.movie_id
-                              LEFT JOIN genres g ON gim.genre_id = g.id
-                              LEFT JOIN stars_in_movies sim ON sim.movie_id = tm.id
-                              LEFT JOIN stars s ON sim.star_id = s.id
-                              GROUP BY tm.id, tm.title, tm.year, tm.director, tm.rating
-                              ORDER BY tm.rating DESC;
-                            """;
-            // Perform the query
-            ResultSet rs = statement.executeQuery(query);
+            boolean isSearchQuery = (titleName != null && !titleName.trim().isEmpty())
+                    || (year != null && !year.trim().isEmpty())
+                    || (directorName != null && !directorName.trim().isEmpty())
+                    || (starName != null && !starName.trim().isEmpty());
 
+            if (isSearchQuery) {
+                queryBuilder.append("""
+                    WITH filtered_movies AS (
+                        SELECT DISTINCT m.id, m.title, m.year, m.director, r.rating
+                        FROM movies m
+                        LEFT JOIN ratings r ON m.id = r.movie_id
+                    """);
+
+                if (starName != null && !starName.trim().isEmpty()) {
+                    queryBuilder.append(" JOIN stars_in_movies sm ON m.id = sm.movie_id ");
+                    queryBuilder.append(" JOIN stars s ON sm.star_id = s.id ");
+                }
+
+                queryBuilder.append(" WHERE 1=1 ");
+
+                // Substring match using LIKE %...%
+                if (titleName != null && !titleName.trim().isEmpty()) {
+                    queryBuilder.append(" AND m.title LIKE ? ");
+                    queryParams.add("%" + titleName.trim() + "%");
+                }
+
+                // Exact match for year
+                if (year != null && !year.trim().isEmpty()) {
+                    queryBuilder.append(" AND m.year = ? ");
+                    queryParams.add(Integer.parseInt(year.trim()));
+                }
+
+                // Substring match using LIKE %...%
+                if (directorName != null && !directorName.trim().isEmpty()) {
+                    queryBuilder.append(" AND m.director LIKE ? ");
+                    queryParams.add("%" + directorName.trim() + "%");
+                }
+
+                // Substring match using LIKE %...%
+                if (starName != null && !starName.trim().isEmpty()) {
+                    queryBuilder.append(" AND s.name LIKE ? ");
+                    queryParams.add("%" + starName.trim() + "%");
+                }
+
+            } else if (genreName != null && !genreName.trim().isEmpty()) {
+                queryBuilder.append("""
+                    WITH filtered_movies AS (
+                        SELECT DISTINCT m.id, m.title, m.year, m.director, r.rating
+                        FROM movies m
+                        LEFT JOIN ratings r ON m.id = r.movie_id
+                        JOIN genres_in_movies gim ON m.id = gim.movie_id
+                        JOIN genres g ON g.id = gim.genre_id
+                        WHERE g.name = ?
+                    """);
+                queryParams.add(genreName.trim());
+
+            } else if (startingTitleName != null && !startingTitleName.trim().isEmpty()) {
+                queryBuilder.append("""
+                    WITH filtered_movies AS (
+                        SELECT DISTINCT m.id, m.title, m.year, m.director, r.rating
+                        FROM movies m
+                        LEFT JOIN ratings r ON m.id = r.movie_id
+                        WHERE m.title LIKE ?
+                    """);
+                queryParams.add(startingTitleName.trim() + "%");
+
+            } else {
+                queryBuilder.append("""
+                    WITH filtered_movies AS (
+                        SELECT m.id, m.title, m.year, m.director, r.rating
+                        FROM movies m
+                        LEFT JOIN ratings r ON m.id = r.movie_id
+                    """);
+            }
+
+            // Append ordering and limit/offset for the CTE
+            queryBuilder.append("""
+                ORDER BY r.rating DESC, m.title ASC
+                LIMIT ? OFFSET ?
+                )
+                SELECT
+                  fm.id,
+                  fm.title,
+                  fm.year,
+                  fm.director,
+                  SUBSTRING_INDEX(GROUP_CONCAT(DISTINCT g.name ORDER BY g.name SEPARATOR ', '), ', ', 3) AS genres,
+                  SUBSTRING_INDEX(GROUP_CONCAT(DISTINCT s.name ORDER BY s.name SEPARATOR ', '), ', ', 3) AS stars,
+                  fm.rating
+                FROM filtered_movies fm
+                LEFT JOIN genres_in_movies gim ON fm.id = gim.movie_id
+                LEFT JOIN genres g ON gim.genre_id = g.id
+                LEFT JOIN stars_in_movies sim ON sim.movie_id = fm.id
+                LEFT JOIN stars s ON sim.star_id = s.id
+                GROUP BY fm.id, fm.title, fm.year, fm.director, fm.rating
+                ORDER BY fm.rating DESC, fm.title ASC;
+                """);
+
+            queryParams.add(limit);
+            queryParams.add(offset);
+
+            // Prepare and set statement parameters dynamically
+            PreparedStatement statement = conn.prepareStatement(queryBuilder.toString());
+            for (int i = 0; i < queryParams.size(); i++) {
+                Object param = queryParams.get(i);
+                if (param instanceof Integer) {
+                    statement.setInt(i + 1, (Integer) param);
+                } else if (param instanceof String) {
+                    statement.setString(i + 1, (String) param);
+                }
+            }
+
+            ResultSet rs = statement.executeQuery();
             JsonArray jsonArray = new JsonArray();
 
-            // Iterate through each row of rs
             while (rs.next()) {
-                String movie_id = rs.getString("id");
-                String movie_title = rs.getString("title");
-                String movie_year = rs.getString("year");
-                String movie_director = rs.getString("director");
-                String movie_genres = rs.getString("genres");
-                String movie_stars = rs.getString("stars");
-                String movie_rating = rs.getString("rating");
-
-                // Create a JsonObject based on the data we retrieve from rs
                 JsonObject jsonObject = new JsonObject();
-                jsonObject.addProperty("movie_id", movie_id);
-                jsonObject.addProperty("movie_title", movie_title);
-                jsonObject.addProperty("movie_year", movie_year);
-                jsonObject.addProperty("movie_director", movie_director);
-                jsonObject.addProperty("movie_genres", movie_genres);
-                jsonObject.addProperty("movie_stars", movie_stars);
-                jsonObject.addProperty("movie_rating", movie_rating);
-
+                jsonObject.addProperty("movie_id", rs.getString("id"));
+                jsonObject.addProperty("movie_title", rs.getString("title"));
+                jsonObject.addProperty("movie_year", rs.getString("year"));
+                jsonObject.addProperty("movie_director", rs.getString("director"));
+                jsonObject.addProperty("movie_genres", rs.getString("genres"));
+                jsonObject.addProperty("movie_stars", rs.getString("stars"));
+                jsonObject.addProperty("movie_rating", rs.getString("rating"));
 
                 jsonArray.add(jsonObject);
             }
+
             rs.close();
             statement.close();
 
-            // Log to localhost log
             request.getServletContext().log("getting " + jsonArray.size() + " results");
 
-            // Write JSON string to output
             out.write(jsonArray.toString());
-            // Set response status to 200 (OK)
             response.setStatus(200);
 
         } catch (Exception e) {
-
-            // Write error message JSON object to output
             JsonObject jsonObject = new JsonObject();
             jsonObject.addProperty("errorMessage", e.getMessage());
             out.write(jsonObject.toString());
-
-            // Set response status to 500 (Internal Server Error)
             response.setStatus(500);
         } finally {
             out.close();
         }
-
-        // Always remember to close db connection after usage. Here it's done by try-with-resources
-
     }
 }

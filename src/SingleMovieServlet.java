@@ -61,7 +61,7 @@ public class SingleMovieServlet extends HttpServlet {
             LEFT JOIN stars s ON s.id = sm.star_id
             LEFT JOIN ratings r ON m.id = r.movie_id
             WHERE m.id = ?
-                    GROUP BY m.id, m.title, m.year, m.director, r.rating""";
+            GROUP BY m.id, m.title, m.year, m.director, r.rating""";
 
             // Declare our statement
             PreparedStatement statement = conn.prepareStatement(query);
