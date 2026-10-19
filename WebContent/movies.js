@@ -103,6 +103,7 @@ function handleMoviesResult(resultData) {
  */
 let queryString = window.location.search;
 
+
 // Makes the HTTP GET request and passes query parameters to backend API
 jQuery.ajax({
     dataType: "json",

@@ -13,13 +13,22 @@
  * Handles the data returned by the API, read the jsonObject and populate data into HTML elements
  * @param resultData jsonObject
  */
+const STARTING_TITLES = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
+    'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', '0', 'P', 'Q',
+    'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'
+]
+
 function handleIndexResult(resultData) {
     console.log("handleIndexResult: populating movies table from resultData");
 
-    // Populate the star table
-    // Find the empty table body by id "movie_table_body"
-
-
+    // Populate the movie titles
+    let titleList = "#title_list";
+    let titleListElement = jQuery(titleList);
+    let titleListHTML = "";
+    for (const startingTitle of STARTING_TITLES) {
+        titleListHTML += '<div class="col">' + '<a href="movies.html?starting=' + startingTitle + '&page=1">' + startingTitle + '</a> ' + '</div>'
+    }
+    titleListElement.append(titleListHTML);
 
     // Iterate through resultData, no more than 6 entries
     for (let i = 0; i < Math.min(6, resultData.length); i++) {
@@ -28,10 +37,12 @@ function handleIndexResult(resultData) {
         let viewButton = `#view${i}`;
         let ratingText =   `#rating${i}`;
 
+
         let iconBodyElement = jQuery(iconBody);
         let cardTextElement = jQuery(cardText);
         let viewButtonElement = jQuery(viewButton);
         let ratingTextElement = jQuery(ratingText);
+
 
 
         let iconRowHTML = "";
@@ -70,12 +81,14 @@ function handleIndexResult(resultData) {
                   </svg>`;
         ratingRowHTML += `${resultData[i]["movie_rating"]}`;
 
+
         // Append the row created to the table body, which will refresh the page
 
         iconBodyElement.append(iconRowHTML);
         cardTextElement.append(cardRowHTML);
         viewButtonElement.append(viewRowHTML);
         ratingTextElement.append(ratingRowHTML);
+
     }
 }
 

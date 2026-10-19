@@ -17,23 +17,34 @@
 <body>
 
 <!-- Source: https://getbootstrap.com/docs/5.3/components/navbar/#how-it-works | Modified for Fabflix -->
+<!-- Source: https://getbootstrap.com/docs/5.3/components/navbar/#how-it-works | Modified for Fabflix -->
 <nav class="navbar navbar-expand-lg bg-primary-subtle bg-body-tertiary">
     <div class="container-fluid">
         <a class="navbar-brand" href="index.html">Fabflix</a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
         </button>
+
         <div class="collapse navbar-collapse" id="navbarSupportedContent">
             <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                 <li class="nav-item">
                     <a class="nav-link active" aria-current="page" href="movies.html">Movies</a>
                 </li>
-
                 <li class="nav-item">
                     <a class="nav-link active" aria-disabled="true" href="login.html">Login</a>
                 </li>
             </ul>
-            <h5 class="navbar-text">The #1 Movie Site in CS122B</h5>
+
+            <!-- Movie Search Form -->
+            <form class="d-flex flex-wrap gap-2 me-lg-3 my-2 my-lg-0" action="movies.html" method="GET">
+                <input class="form-control form-control-sm" type="text" name="title" placeholder="Title" aria-label="Title" style="width: 130px;">
+                <input class="form-control form-control-sm" type="number" name="year" placeholder="Year" aria-label="Year" style="width: 90px;">
+                <input class="form-control form-control-sm" type="text" name="director" placeholder="Director" aria-label="Director" style="width: 130px;">
+                <input class="form-control form-control-sm" type="text" name="starName" placeholder="Star Name" aria-label="Star Name" style="width: 130px;">
+                <button class="btn btn-outline-success btn-sm" type="submit">Search</button>
+            </form>
+
+            <h5 class="navbar-text mb-0 fs-6 text-muted">The #1 Movie Site in CS122B</h5>
         </div>
     </div>
 </nav>
@@ -159,6 +170,12 @@
 
 <div class="container">
     <div id="genre_list" class="row">
+
+    </div>
+</div>
+
+<div class="container bg-primary-subtle">
+    <div id="title_list" class="row">
 
     </div>
 </div>
