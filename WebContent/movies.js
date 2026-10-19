@@ -54,6 +54,29 @@ function handleMoviesResult(resultData) {
 
         movieTableBodyElement.append(rowHTML);
     }
+    movieTableBodyElement.on("click", ".add-to-cart-btn", function () {
+            let movieTitle = jQuery(this).attr("data-movie-title");
+            let index = jQuery(this).attr("data-index");
+            let quantity = jQuery("#qty_" + index).val();
+
+            jQuery.ajax({
+                dataType: "json",
+                method: "GET",
+                url: "api/cart?newItem=" + encodeURIComponent(movieTitle) + "&quantity=" + quantity,
+                success: (result) => {
+                    console.log("Added to cart successfully", result);
+                    alert('Successfully added ' + quantity + ' of "' + movieTitle + '" to cart!');
+                },
+                error: (jqXHR) => {
+                    if (jqXHR.status === 401) {
+                        window.location.href = "login.html";
+                        return;
+                    }
+                    console.error("Failed to add to cart", jqXHR);
+                }
+            });
+        });
+}
 
     // pagination logic
     let urlParams = new URLSearchParams(window.location.search);
