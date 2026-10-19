@@ -50,33 +50,37 @@ function handleMoviesResult(resultData) {
         }
         rowHTML += "</td>";
         rowHTML += "<td>" + resultData[i]["movie_rating"] + "</td>";
+        rowHTML += '<td>' +
+            '<input type="number" id="qty_' + i + '" value="1" min="1" style="width: 50px; margin-right: 5px;" />' +
+            '<button class="btn btn-primary add-to-cart-btn" data-index="' + i + '" data-movie-title="' + resultData[i]["movie_title"] + '">Add to Cart</button>' +
+            '</td>';
         rowHTML += "</tr>";
 
         movieTableBodyElement.append(rowHTML);
     }
     movieTableBodyElement.on("click", ".add-to-cart-btn", function () {
-            let movieTitle = jQuery(this).attr("data-movie-title");
-            let index = jQuery(this).attr("data-index");
-            let quantity = jQuery("#qty_" + index).val();
+        let movieTitle = jQuery(this).attr("data-movie-title");
+        let index = jQuery(this).attr("data-index");
+        let quantity = jQuery("#qty_" + index).val();
 
-            jQuery.ajax({
-                dataType: "json",
-                method: "GET",
-                url: "api/cart?newItem=" + encodeURIComponent(movieTitle) + "&quantity=" + quantity,
-                success: (result) => {
-                    console.log("Added to cart successfully", result);
-                    alert('Successfully added ' + quantity + ' of "' + movieTitle + '" to cart!');
-                },
-                error: (jqXHR) => {
-                    if (jqXHR.status === 401) {
-                        window.location.href = "login.html";
-                        return;
-                    }
-                    console.error("Failed to add to cart", jqXHR);
+        jQuery.ajax({
+            dataType: "json",
+            method: "GET",
+            url: "api/cart?newItem=" + encodeURIComponent(movieTitle) + "&quantity=" + quantity,
+            success: (result) => {
+                console.log("Added to cart successfully", result);
+                alert('Successfully added ' + quantity + ' of "' + movieTitle + '" to cart!');
+            },
+            error: (jqXHR) => {
+                if (jqXHR.status === 401) {
+                    window.location.href = "login.html";
+                    return;
                 }
-            });
+                console.error("Failed to add to cart", jqXHR);
+            }
         });
-}
+    });
+
 
     // pagination logic
     let urlParams = new URLSearchParams(window.location.search);
