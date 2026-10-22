@@ -56,6 +56,17 @@ public class MoviesServlet extends HttpServlet {
         int limit = 20;
         int offset = (page - 1) * limit;
 
+        // extract sorting parameters from request
+        String firstSort = request.getParameter("firstSort");
+        String firstOrder = request.getParameter("firstOrder");
+        String secondSort = request.getParameter("secondSort");
+        String secondOrder = request.getParameter("secondOrder");
+
+        // sort movies so correct ones show up on each page
+        String cteOrderBy = buildOrderByClause(firstSort, firstOrder, secondSort, secondOrder, "r", "m");
+        // ensures movies and aggregated genres/stars returned in exact order
+        String outerOrderBy = buildOrderByClause(firstSort, firstOrder, secondSort, secondOrder, "fm", "fm");
+
         PrintWriter out = response.getWriter();
 
         try (Connection conn = dataSource.getConnection()) {
@@ -140,7 +151,7 @@ public class MoviesServlet extends HttpServlet {
 
             // Append ordering and limit/offset for the CTE
             queryBuilder.append("""
-                ORDER BY r.rating DESC, m.title ASC
+                %s
                 LIMIT ? OFFSET ?
                 )
                 SELECT
@@ -157,7 +168,7 @@ public class MoviesServlet extends HttpServlet {
                 LEFT JOIN stars_in_movies sim ON sim.movie_id = fm.id
                 LEFT JOIN stars s ON sim.star_id = s.id
                 GROUP BY fm.id, fm.title, fm.year, fm.director, fm.rating
-                ORDER BY fm.rating DESC, fm.title ASC;
+                %s
                 """);
 
             queryParams.add(limit);
@@ -206,5 +217,43 @@ public class MoviesServlet extends HttpServlet {
         } finally {
             out.close();
         }
+    }
+
+    // Helper method: Strictly validate inputs to prevent SQL injection
+    private String buildOrderByClause(String firstSort, String firstOrder, String secondSort, String secondOrder, String ratingPrefix, String titlePrefix) {
+        String ratingCol = ratingPrefix + ".rating";
+        String titleCol = titlePrefix + ".title";
+
+        // default rating DESC, title ASC
+        if (firstSort == null || firstSort.trim().isEmpty() ||
+            firstOrder == null || firstOrder.trim().isEmpty()) {
+            return String.format(" ORDER BY %s DESC, %s ASC ", ratingCol, titleCol);
+        }
+
+        String col1 = "rating".equalsIgnoreCase(firstSort) ? ratingCol : titleCol;
+        String dir1 = "desc".equalsIgnoreCase(firstOrder) ? "DESC" : "ASC";
+
+        // Primary sort only
+        if (secondSort == null || secondSort.trim().isEmpty() ||
+                secondOrder == null || secondOrder.trim().isEmpty()) {
+            return String.format(" ORDER BY %s %s ", col1, dir1);
+        }
+
+        // Secondary sort
+        String col2 = "title".equalsIgnoreCase(secondSort) ? titleCol : ratingCol;
+        String dir2 = "desc".equalsIgnoreCase(secondOrder) ? "DESC" : "ASC";
+
+        // Tie-breaker fallback if both chosen columns are identical
+        if (col1.equals(col2)) {
+            if (col1.equals(titleCol)) {
+                col2 = ratingCol;
+                dir2 = "DESC";
+            } else {
+                col2 = titleCol;
+                dir2 = "ASC";
+            }
+        }
+
+        return String.format(" ORDER BY %s %s, %s %s ", col1, dir1, col2, dir2);
     }
 }
