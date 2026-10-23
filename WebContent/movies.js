@@ -32,8 +32,10 @@ function handleMoviesResult(resultData) {
         rowHTML += "<td>";
         let movie_genres = resultData[i]["movie_genres"].split(', ');
 
+        // hyperlinking movie genres from list view
         for (let j = 0; j < movie_genres.length; j++) {
-            rowHTML += movie_genres[j];
+            rowHTML += '<a href="movies.html?genre=' +
+                encodeURIComponent(movie_genres[j]) + '">' + movie_genres[j] + '</a>';
             if (j + 1 !== movie_genres.length) {
                 rowHTML += ', ';
             }
@@ -41,9 +43,12 @@ function handleMoviesResult(resultData) {
         rowHTML += "</td>";
         rowHTML += "<td>";
         let movie_stars = resultData[i]["movie_stars"].split(', ');
+        let movie_star_ids = resultData[i]["movie_star_ids"].split(', ');
 
+        // hyperlinking movie stars from list view
         for (let j = 0; j < movie_stars.length; j++) {
-            rowHTML += movie_stars[j];
+            rowHTML += '<a href="single-star.html?id=' + movie_star_ids[j] + '">' +
+                movie_stars[j] + '</a>';
             if (j + 1 !== movie_stars.length) {
                 rowHTML += ', ';
             }
