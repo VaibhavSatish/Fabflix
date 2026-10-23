@@ -149,14 +149,25 @@ public class MoviesServlet extends HttpServlet {
                   fm.year,
                   fm.director,
                   SUBSTRING_INDEX(GROUP_CONCAT(DISTINCT g.name ORDER BY g.name SEPARATOR ', '), ', ', 3) AS genres,
-                  SUBSTRING_INDEX(GROUP_CONCAT(DISTINCT s.name ORDER BY s.name SEPARATOR ', '), ', ', 3) AS stars,
+                  st.stars,
+                  st.star_ids,
                   fm.rating
                 FROM filtered_movies fm
                 LEFT JOIN genres_in_movies gim ON fm.id = gim.movie_id
                 LEFT JOIN genres g ON gim.genre_id = g.id
-                LEFT JOIN stars_in_movies sim ON sim.movie_id = fm.id
-                LEFT JOIN stars s ON sim.star_id = s.id
-                GROUP BY fm.id, fm.title, fm.year, fm.director, fm.rating
+                LEFT JOIN (
+                    SELECT sim.movie_id,
+                           SUBSTRING_INDEX(GROUP_CONCAT(s.name ORDER BY sc.movie_count DESC, s.name ASC, s.id ASC SEPARATOR ', '), ', ', 3) AS stars,
+                           SUBSTRING_INDEX(GROUP_CONCAT(s.id ORDER BY sc.movie_count DESC, s.name ASC, s.id ASC SEPARATOR ', '), ', ', 3) AS star_ids
+                    FROM filtered_movies fm2
+                    JOIN stars_in_movies sim ON sim.movie_id = fm2.id
+                    JOIN stars s ON s.id = sim.star_id
+                    JOIN (SELECT star_id, COUNT(*) AS movie_count
+                          FROM stars_in_movies
+                          GROUP BY star_id) sc ON sc.star_id = s.id
+                    GROUP BY sim.movie_id
+                ) st ON st.movie_id = fm.id
+                GROUP BY fm.id, fm.title, fm.year, fm.director, fm.rating, st.stars, st.star_ids
                 ORDER BY fm.rating DESC, fm.title ASC;
                 """);
 
@@ -185,7 +196,11 @@ public class MoviesServlet extends HttpServlet {
                 jsonObject.addProperty("movie_director", rs.getString("director"));
                 jsonObject.addProperty("movie_genres", rs.getString("genres"));
                 jsonObject.addProperty("movie_stars", rs.getString("stars"));
-                jsonObject.addProperty("movie_rating", rs.getString("rating"));
+                jsonObject.addProperty("movie_star_ids", rs.getString("star_ids"));
+
+                // null ratings are N/A
+                String rating = rs.getString("rating");
+                jsonObject.addProperty("movie_rating", rating == null ? "N/A" : rating);
 
                 jsonArray.add(jsonObject);
             }
