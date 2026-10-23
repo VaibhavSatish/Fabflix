@@ -40,8 +40,8 @@ function handleResult(resultData) {
     rowHTML += "<td>" + star["star_name"] + "</td>";
     rowHTML += "<td>" + (star["birth_year"] || "N/A") + "</td>";
 
-    let movie_list = star["movie_titles"].split(", ");
-    let id_list = star["movie_ids"].split(", ");
+    let movie_list = star["movie_titles"].split("|");
+    let id_list = star["movie_ids"].split("|");
 
     rowHTML += "<td>";
     for (let i = 0; i < movie_list.length; i++) {
