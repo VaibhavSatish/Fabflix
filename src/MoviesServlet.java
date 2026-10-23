@@ -43,7 +43,7 @@ public class MoviesServlet extends HttpServlet {
         String titleName = request.getParameter("title");
         String year = request.getParameter("year");
         String directorName = request.getParameter("director");
-        String starName = request.getParameter("starName");
+        String starName = request.getParameter("star");
         String pageParam = request.getParameter("page");
 
         // Set pagination (default to page 1, 20 items per page)
@@ -150,7 +150,7 @@ public class MoviesServlet extends HttpServlet {
             }
 
             // Append ordering and limit/offset for the CTE
-            queryBuilder.append("""
+            queryBuilder.append(String.format("""
                 %s
                 LIMIT ? OFFSET ?
                 )
@@ -169,7 +169,7 @@ public class MoviesServlet extends HttpServlet {
                 LEFT JOIN stars s ON sim.star_id = s.id
                 GROUP BY fm.id, fm.title, fm.year, fm.director, fm.rating
                 %s
-                """);
+                """, cteOrderBy, outerOrderBy));
 
             queryParams.add(limit);
             queryParams.add(offset);
