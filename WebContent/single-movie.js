@@ -39,7 +39,19 @@ function handleResult(resultData) {
     rowHTML += "<td>" + movie["movie_title"] + "</td>";
     rowHTML += "<td>" + movie["movie_year"] + "</td>";
     rowHTML += "<td>" + movie["movie_director"] + "</td>";
-    rowHTML += "<td>" + movie["genre"] + "</td>";
+
+    // genres are now linked to their browsing page
+    let genre_list = movie["genre"].split(", ");
+    rowHTML += "<td>";
+    for (let i = 0; i < genre_list.length; i++) {
+        rowHTML += '<a href="movies.html?genre=' + encodeURIComponent(genre_list[i]) + '">'
+            + genre_list[i] + '</a>';
+        if (i !== (genre_list.length - 1)) {
+            rowHTML += ', ';
+        }
+    }
+    rowHTML += "</td>";
+
     let id_list = movie['stars_ids'].split(", ");
     let name_list = movie['stars_names'].split(", ");
     rowHTML += "<td>";
