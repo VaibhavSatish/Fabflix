@@ -76,10 +76,13 @@ function handleMoviesResult(resultData) {
     paginationContainer.show();
     jQuery("#current_page_label").text("Page " + page);
 
+    let limitParam = urlParams.get('limit');
+    let limit = limitParam !== null ? (parseInt(limitParam) || 25) : 25;
 
     function getPageUrl(targetPage) {
         let params = new URLSearchParams(window.location.search);
-        params.set('page', targetPage);
+        params.set('page', targetPage.toString());
+        params.set('limit', limit.toString());
         return window.location.pathname + '?' + params.toString();
     }
 
@@ -95,7 +98,7 @@ function handleMoviesResult(resultData) {
 
 
     let nextButton = jQuery("#next_button");
-    if (resultData.length < 20) {
+    if (resultData.length < limit) {
         nextButton.addClass("disabled");
         nextButton.attr("href", "#");
     } else {
@@ -134,6 +137,23 @@ jQuery(document).ready(function () {
         params.set("secondSort", parts[2]);
         params.set("secondOrder", parts[3]);
         params.set("page", "1"); // Reset to page 1 on new sort
+
+        window.location.href = window.location.pathname + "?" + params.toString();
+    });
+    // Sync limit dropdown UI to URL parameter on page load
+    let limitSelect = jQuery("#limit_select");
+    let urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.has("limit")) {
+        limitSelect.val(urlParams.get("limit"));
+    }
+
+// Handle Page Size (N) Change
+    limitSelect.on("change", function () {
+        let selectedLimit = jQuery(this).val();
+        let params = new URLSearchParams(window.location.search);
+
+        params.set("limit", selectedLimit);
+        params.set("page", "1"); // Always reset to page 1 when changing page size
 
         window.location.href = window.location.pathname + "?" + params.toString();
     });

@@ -53,7 +53,16 @@ public class MoviesServlet extends HttpServlet {
                 page = Math.max(1, Integer.parseInt(pageParam));
             } catch (NumberFormatException ignored) {}
         }
-        int limit = 20;
+        String limitParam = request.getParameter("limit");
+        int limit = 25;
+        if (limitParam != null) {
+            try {
+                int parsedLimit = Integer.parseInt(limitParam);
+                if (parsedLimit == 10 || parsedLimit == 25 || parsedLimit == 50 || parsedLimit == 100) {
+                    limit = parsedLimit;
+                }
+            } catch (NumberFormatException ignored) {}
+        }
         int offset = (page - 1) * limit;
 
         // extract sorting parameters from request
