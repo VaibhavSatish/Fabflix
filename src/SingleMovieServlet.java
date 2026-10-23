@@ -80,7 +80,9 @@ public class SingleMovieServlet extends HttpServlet {
 
             // Set the parameter represented by "?" in the query to the id we get from url,
             // num 1 indicates the first "?" in the query
+            // num 2 indicates the second "?" in the query
             statement.setString(1, id);
+            statement.setString(2, id);
 
             // Perform the query
             ResultSet rs = statement.executeQuery();
@@ -97,6 +99,10 @@ public class SingleMovieServlet extends HttpServlet {
                 String movieYear = rs.getString("year");
                 String movieDirector = rs.getString("director");
                 String movieRating = rs.getString("rating");
+
+                if (movieRating == null) {
+                    movieRating = "N/A";
+                }
 
                 // Create a JsonObject based on the data we retrieve from rs
 
