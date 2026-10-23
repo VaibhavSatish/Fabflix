@@ -48,27 +48,41 @@ public class SingleMovieServlet extends HttpServlet {
         try (Connection conn = dataSource.getConnection()) {
             // Get a connection from dataSource
 
-            // Construct a query with parameter represented by "?"
+            // Stars are collected in their own subquery so the genre join can't repeat them,
+            // and sorted by how many movies each star has been in (ties alphabetical).
             String query = """
             SELECT m.title, m.year, m.director, r.rating,
                     GROUP_CONCAT(DISTINCT g.name ORDER BY g.name SEPARATOR ', ') AS genres,
-                    GROUP_CONCAT(DISTINCT s.name ORDER BY s.id SEPARATOR ', ') AS stars_names,
-                    GROUP_CONCAT(DISTINCT s.id ORDER BY s.id SEPARATOR ', ') AS stars_ids
+                    st.stars_names,
+                    st.stars_ids
             FROM movies m
             LEFT JOIN genres_in_movies gm ON m.id = gm.movie_id
             LEFT JOIN genres g ON gm.genre_id = g.id
-            LEFT JOIN stars_in_movies sm ON m.id = sm.movie_id
-            LEFT JOIN stars s ON s.id = sm.star_id
+            LEFT JOIN (
+                SELECT sm.movie_id,
+                       GROUP_CONCAT(s.name ORDER BY sc.movie_count DESC, s.name ASC, s.id ASC SEPARATOR ', ') AS stars_names,
+                       GROUP_CONCAT(s.id ORDER BY sc.movie_count DESC, s.name ASC, s.id ASC SEPARATOR ', ') AS stars_ids
+                FROM stars_in_movies sm
+                JOIN stars s ON s.id = sm.star_id
+                JOIN (SELECT star_id, COUNT(*) AS movie_count
+                      FROM stars_in_movies
+                      GROUP BY star_id) sc ON sc.star_id = s.id
+                WHERE sm.movie_id = ?
+                GROUP BY sm.movie_id
+            ) st ON st.movie_id = m.id
             LEFT JOIN ratings r ON m.id = r.movie_id
             WHERE m.id = ?
-            GROUP BY m.id, m.title, m.year, m.director, r.rating""";
+            GROUP BY m.id, m.title, m.year, m.director, r.rating, st.stars_names, st.stars_ids
+            """;
 
             // Declare our statement
             PreparedStatement statement = conn.prepareStatement(query);
 
             // Set the parameter represented by "?" in the query to the id we get from url,
             // num 1 indicates the first "?" in the query
+            // num 2 indicates the second "?" in the query
             statement.setString(1, id);
+            statement.setString(2, id);
 
             // Perform the query
             ResultSet rs = statement.executeQuery();
@@ -85,6 +99,10 @@ public class SingleMovieServlet extends HttpServlet {
                 String movieYear = rs.getString("year");
                 String movieDirector = rs.getString("director");
                 String movieRating = rs.getString("rating");
+
+                if (movieRating == null) {
+                    movieRating = "N/A";
+                }
 
                 // Create a JsonObject based on the data we retrieve from rs
 

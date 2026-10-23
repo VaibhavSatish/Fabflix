@@ -48,8 +48,9 @@ function handleMoviesResult(resultData) {
         rowHTML += "<td>";
         if (resultData[i]["movie_stars"]) {
             let movie_stars = resultData[i]["movie_stars"].split(', ');
+            let star_ids = resultData[i]["star_ids"].split(', ');
             for (let j = 0; j < movie_stars.length; j++) {
-                rowHTML += '<a href="single-star.html?name=' + encodeURIComponent(movie_stars[j]) + '">' + movie_stars[j] + '</a>';
+                rowHTML += '<a href="single-star.html?id=' + encodeURIComponent(star_ids[j]) + '">' + movie_stars[j] + '</a>';
                 if (j + 1 !== movie_stars.length) {
                     rowHTML += ', ';
                 }

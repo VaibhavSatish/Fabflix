@@ -8,6 +8,8 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+
 import javax.sql.DataSource;
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -37,6 +39,16 @@ public class MoviesServlet extends HttpServlet {
 
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
+
+        HttpSession session = request.getSession();
+        String queryString = request.getQueryString();
+
+        if (queryString != null && !queryString.trim().isEmpty()) {
+            session.setAttribute("lastMovieListState", queryString);
+        } else {
+            // If loaded without parameters, default to standard browsing
+            session.setAttribute("lastMovieListState", "");
+        }
 
         String genreName = request.getParameter("genre");
         String startingTitleName = request.getParameter("starting");
@@ -164,21 +176,32 @@ public class MoviesServlet extends HttpServlet {
                 LIMIT ? OFFSET ?
                 )
                 SELECT
-                  fm.id,
-                  fm.title,
-                  fm.year,
-                  fm.director,
-                  SUBSTRING_INDEX(GROUP_CONCAT(DISTINCT g.name ORDER BY g.name SEPARATOR ', '), ', ', 3) AS genres,
-                  SUBSTRING_INDEX(GROUP_CONCAT(DISTINCT s.name ORDER BY s.name SEPARATOR ', '), ', ', 3) AS stars,
-                  fm.rating
-                FROM filtered_movies fm
-                LEFT JOIN genres_in_movies gim ON fm.id = gim.movie_id
-                LEFT JOIN genres g ON gim.genre_id = g.id
-                LEFT JOIN stars_in_movies sim ON sim.movie_id = fm.id
-                LEFT JOIN stars s ON sim.star_id = s.id
-                GROUP BY fm.id, fm.title, fm.year, fm.director, fm.rating
-                %s
-                """, cteOrderBy, outerOrderBy));
+                 fm.id,
+                 fm.title,
+                 fm.year,
+                 fm.director,
+                 SUBSTRING_INDEX(GROUP_CONCAT(DISTINCT g.name ORDER BY g.name SEPARATOR ', '), ', ', 3) AS genres,
+                 st.stars,
+                 st.star_ids,
+                 fm.rating
+                 FROM filtered_movies fm
+                 LEFT JOIN genres_in_movies gim ON fm.id = gim.movie_id
+                 LEFT JOIN genres g ON gim.genre_id = g.id
+                 LEFT JOIN (
+                     SELECT sim.movie_id,
+                            SUBSTRING_INDEX(GROUP_CONCAT(s.name ORDER BY sc.movie_count DESC, s.name ASC, s.id ASC SEPARATOR ', '), ', ', 3) AS stars,
+                            SUBSTRING_INDEX(GROUP_CONCAT(s.id ORDER BY sc.movie_count DESC, s.name ASC, s.id ASC SEPARATOR ', '), ', ', 3) AS star_ids
+                     FROM filtered_movies fm2
+                     JOIN stars_in_movies sim ON sim.movie_id = fm2.id
+                     JOIN stars s ON s.id = sim.star_id
+                     JOIN (SELECT star_id, COUNT(*) AS movie_count
+                           FROM stars_in_movies
+                           GROUP BY star_id) sc ON sc.star_id = s.id
+                     GROUP BY sim.movie_id
+                 ) st ON st.movie_id = fm.id
+                 GROUP BY fm.id, fm.title, fm.year, fm.director, fm.rating, st.stars, st.star_ids                     
+                 %s
+                 """, cteOrderBy, outerOrderBy));
 
             queryParams.add(limit);
             queryParams.add(offset);
@@ -205,6 +228,7 @@ public class MoviesServlet extends HttpServlet {
                 jsonObject.addProperty("movie_director", rs.getString("director"));
                 jsonObject.addProperty("movie_genres", rs.getString("genres"));
                 jsonObject.addProperty("movie_stars", rs.getString("stars"));
+                jsonObject.addProperty("star_ids", rs.getString("star_ids"));
                 jsonObject.addProperty("movie_rating", rs.getString("rating"));
 
                 jsonArray.add(jsonObject);
