@@ -229,7 +229,10 @@ public class MoviesServlet extends HttpServlet {
                 jsonObject.addProperty("movie_genres", rs.getString("genres"));
                 jsonObject.addProperty("movie_stars", rs.getString("stars"));
                 jsonObject.addProperty("star_ids", rs.getString("star_ids"));
-                jsonObject.addProperty("movie_rating", rs.getString("rating"));
+
+                // null ratings are N/A
+                String rating = rs.getString("rating");
+                jsonObject.addProperty("movie_rating", rating == null ? "N/A" : rating);
 
                 jsonArray.add(jsonObject);
             }
