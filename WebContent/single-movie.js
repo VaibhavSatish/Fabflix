@@ -32,14 +32,32 @@ function handleResult(resultData) {
 
     // Populate the movie table
     let movieTableBodyElement = jQuery("#movie_table_body");
+    movieTableBodyElement.empty();
+
+    if (!resultData || resultData.length === 0) {
+        movieTableBodyElement.append('<tr><td colspan="7" class="text-center text-muted">No movie details found.</td></tr>');
+        return;
+    }
     // Concatenate the html tags with resultData jsonObject to create table rows
     let rowHTML = "";
     rowHTML += "<tr>";
-    rowHTML += "<td>" + '<a href="movies.html">' + "List" + '</a>' + "</td>";
+    rowHTML += "<td>" + '<a href="api/movie-list-back">' + "List" + '</a>' + "</td>";
     rowHTML += "<td>" + movie["movie_title"] + "</td>";
     rowHTML += "<td>" + movie["movie_year"] + "</td>";
     rowHTML += "<td>" + movie["movie_director"] + "</td>";
-    rowHTML += "<td>" + movie["genre"] + "</td>";
+
+    // genres are now linked to their browsing page
+    let genre_list = movie["genre"].split(", ");
+    rowHTML += "<td>";
+    for (let i = 0; i < genre_list.length; i++) {
+        rowHTML += '<a href="movies.html?genre=' + encodeURIComponent(genre_list[i]) + '">'
+            + genre_list[i] + '</a>';
+        if (i !== (genre_list.length - 1)) {
+            rowHTML += ', ';
+        }
+    }
+    rowHTML += "</td>";
+
     let id_list = movie['stars_ids'].split(", ");
     let name_list = movie['stars_names'].split(", ");
     rowHTML += "<td>";

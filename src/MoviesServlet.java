@@ -8,6 +8,8 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+
 import javax.sql.DataSource;
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -38,12 +40,22 @@ public class MoviesServlet extends HttpServlet {
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
 
+        HttpSession session = request.getSession();
+        String queryString = request.getQueryString();
+
+        if (queryString != null && !queryString.trim().isEmpty()) {
+            session.setAttribute("lastMovieListState", queryString);
+        } else {
+            // If loaded without parameters, default to standard browsing
+            session.setAttribute("lastMovieListState", "");
+        }
+
         String genreName = request.getParameter("genre");
         String startingTitleName = request.getParameter("starting");
         String titleName = request.getParameter("title");
         String year = request.getParameter("year");
         String directorName = request.getParameter("director");
-        String starName = request.getParameter("starName");
+        String starName = request.getParameter("star");
         String pageParam = request.getParameter("page");
 
         // Set pagination (default to page 1, 20 items per page)
@@ -53,8 +65,28 @@ public class MoviesServlet extends HttpServlet {
                 page = Math.max(1, Integer.parseInt(pageParam));
             } catch (NumberFormatException ignored) {}
         }
-        int limit = 20;
+        String limitParam = request.getParameter("limit");
+        int limit = 25;
+        if (limitParam != null) {
+            try {
+                int parsedLimit = Integer.parseInt(limitParam);
+                if (parsedLimit == 10 || parsedLimit == 25 || parsedLimit == 50 || parsedLimit == 100) {
+                    limit = parsedLimit;
+                }
+            } catch (NumberFormatException ignored) {}
+        }
         int offset = (page - 1) * limit;
+
+        // extract sorting parameters from request
+        String firstSort = request.getParameter("firstSort");
+        String firstOrder = request.getParameter("firstOrder");
+        String secondSort = request.getParameter("secondSort");
+        String secondOrder = request.getParameter("secondOrder");
+
+        // sort movies so correct ones show up on each page
+        String cteOrderBy = buildOrderByClause(firstSort, firstOrder, secondSort, secondOrder, "r", "m");
+        // ensures movies and aggregated genres/stars returned in exact order
+        String outerOrderBy = buildOrderByClause(firstSort, firstOrder, secondSort, secondOrder, "fm", "fm");
 
         PrintWriter out = response.getWriter();
 
@@ -139,26 +171,37 @@ public class MoviesServlet extends HttpServlet {
             }
 
             // Append ordering and limit/offset for the CTE
-            queryBuilder.append("""
-                ORDER BY r.rating DESC, m.title ASC
+            queryBuilder.append(String.format("""
+                %s
                 LIMIT ? OFFSET ?
                 )
                 SELECT
-                  fm.id,
-                  fm.title,
-                  fm.year,
-                  fm.director,
-                  SUBSTRING_INDEX(GROUP_CONCAT(DISTINCT g.name ORDER BY g.name SEPARATOR ', '), ', ', 3) AS genres,
-                  SUBSTRING_INDEX(GROUP_CONCAT(DISTINCT s.name ORDER BY s.name SEPARATOR ', '), ', ', 3) AS stars,
-                  fm.rating
-                FROM filtered_movies fm
-                LEFT JOIN genres_in_movies gim ON fm.id = gim.movie_id
-                LEFT JOIN genres g ON gim.genre_id = g.id
-                LEFT JOIN stars_in_movies sim ON sim.movie_id = fm.id
-                LEFT JOIN stars s ON sim.star_id = s.id
-                GROUP BY fm.id, fm.title, fm.year, fm.director, fm.rating
-                ORDER BY fm.rating DESC, fm.title ASC;
-                """);
+                 fm.id,
+                 fm.title,
+                 fm.year,
+                 fm.director,
+                 SUBSTRING_INDEX(GROUP_CONCAT(DISTINCT g.name ORDER BY g.name SEPARATOR ', '), ', ', 3) AS genres,
+                 st.stars,
+                 st.star_ids,
+                 fm.rating
+                 FROM filtered_movies fm
+                 LEFT JOIN genres_in_movies gim ON fm.id = gim.movie_id
+                 LEFT JOIN genres g ON gim.genre_id = g.id
+                 LEFT JOIN (
+                     SELECT sim.movie_id,
+                            SUBSTRING_INDEX(GROUP_CONCAT(s.name ORDER BY sc.movie_count DESC, s.name ASC, s.id ASC SEPARATOR ', '), ', ', 3) AS stars,
+                            SUBSTRING_INDEX(GROUP_CONCAT(s.id ORDER BY sc.movie_count DESC, s.name ASC, s.id ASC SEPARATOR ', '), ', ', 3) AS star_ids
+                     FROM filtered_movies fm2
+                     JOIN stars_in_movies sim ON sim.movie_id = fm2.id
+                     JOIN stars s ON s.id = sim.star_id
+                     JOIN (SELECT star_id, COUNT(*) AS movie_count
+                           FROM stars_in_movies
+                           GROUP BY star_id) sc ON sc.star_id = s.id
+                     GROUP BY sim.movie_id
+                 ) st ON st.movie_id = fm.id
+                 GROUP BY fm.id, fm.title, fm.year, fm.director, fm.rating, st.stars, st.star_ids                     
+                 %s
+                 """, cteOrderBy, outerOrderBy));
 
             queryParams.add(limit);
             queryParams.add(offset);
@@ -185,7 +228,11 @@ public class MoviesServlet extends HttpServlet {
                 jsonObject.addProperty("movie_director", rs.getString("director"));
                 jsonObject.addProperty("movie_genres", rs.getString("genres"));
                 jsonObject.addProperty("movie_stars", rs.getString("stars"));
-                jsonObject.addProperty("movie_rating", rs.getString("rating"));
+                jsonObject.addProperty("star_ids", rs.getString("star_ids"));
+
+                // null ratings are N/A
+                String rating = rs.getString("rating");
+                jsonObject.addProperty("movie_rating", rating == null ? "N/A" : rating);
 
                 jsonArray.add(jsonObject);
             }
@@ -206,5 +253,43 @@ public class MoviesServlet extends HttpServlet {
         } finally {
             out.close();
         }
+    }
+
+    // Helper method: Strictly validate inputs to prevent SQL injection
+    private String buildOrderByClause(String firstSort, String firstOrder, String secondSort, String secondOrder, String ratingPrefix, String titlePrefix) {
+        String ratingCol = ratingPrefix + ".rating";
+        String titleCol = titlePrefix + ".title";
+
+        // default rating DESC, title ASC
+        if (firstSort == null || firstSort.trim().isEmpty() ||
+            firstOrder == null || firstOrder.trim().isEmpty()) {
+            return String.format(" ORDER BY %s DESC, %s ASC ", ratingCol, titleCol);
+        }
+
+        String col1 = "rating".equalsIgnoreCase(firstSort) ? ratingCol : titleCol;
+        String dir1 = "desc".equalsIgnoreCase(firstOrder) ? "DESC" : "ASC";
+
+        // Primary sort only
+        if (secondSort == null || secondSort.trim().isEmpty() ||
+                secondOrder == null || secondOrder.trim().isEmpty()) {
+            return String.format(" ORDER BY %s %s ", col1, dir1);
+        }
+
+        // Secondary sort
+        String col2 = "title".equalsIgnoreCase(secondSort) ? titleCol : ratingCol;
+        String dir2 = "desc".equalsIgnoreCase(secondOrder) ? "DESC" : "ASC";
+
+        // Tie-breaker fallback if both chosen columns are identical
+        if (col1.equals(col2)) {
+            if (col1.equals(titleCol)) {
+                col2 = ratingCol;
+                dir2 = "DESC";
+            } else {
+                col2 = titleCol;
+                dir2 = "ASC";
+            }
+        }
+
+        return String.format(" ORDER BY %s %s, %s %s ", col1, dir1, col2, dir2);
     }
 }

@@ -47,6 +47,36 @@
   </div>
 </nav>
 
+<div class="card mb-4 shadow-sm">
+  <div class="card-body py-2">
+    <div class="form-row align-items-center justify-content-between">
+      <div class="col-auto d-flex align-items-center my-1">
+        <label for="sort_select" class="mr-2 mb-0 font-weight-bold">Sort By:</label>
+        <select id="sort_select" class="form-control form-control-sm" style="min-width: 280px;">
+          <option value="rating_desc_title_asc" selected>Rating (High-Low) &rarr; Title (A-Z)</option>
+          <option value="rating_desc_title_desc">Rating (High-Low) &rarr; Title (Z-A)</option>
+          <option value="rating_asc_title_asc">Rating (Low-High) &rarr; Title (A-Z)</option>
+          <option value="rating_asc_title_desc">Rating (Low-High) &rarr; Title (Z-A)</option>
+          <option value="title_asc_rating_desc">Title (A-Z) &rarr; Rating (High-Low)</option>
+          <option value="title_asc_rating_asc">Title (A-Z) &rarr; Rating (Low-High)</option>
+          <option value="title_desc_rating_desc">Title (Z-A) &rarr; Rating (High-Low)</option>
+          <option value="title_desc_rating_asc">Title (Z-A) &rarr; Rating (Low-High)</option>
+        </select>
+      </div>
+
+      <div class="col-auto d-flex align-items-center my-1">
+        <label for="limit_select" class="mr-2 mb-0 font-weight-bold">Per Page:</label>
+        <select id="limit_select" class="form-control form-control-sm" style="width: 80px;">
+          <option value="10">10</option>
+          <option value="25" selected>25</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
+        </select>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ID "movie_table" is useful for jQuery to find the html element with id, class here is mapping to Bootstrap defined class CSS -->
 <table id=movie_table class="table table-striped">
   <!-- Create a table header -->
