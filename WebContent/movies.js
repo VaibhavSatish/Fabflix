@@ -6,6 +6,9 @@
  *      2. Populate the data to correct HTML elements.
  */
 
+const STATE_KEY = "movieListQuery";
+let currentRequest = null;
+
 /**
  * Handles the data returned by the API, read the jsonObject and populate data into HTML elements
  * @param resultData jsonObject
@@ -17,6 +20,7 @@ function handleMoviesResult(resultData) {
     movieTableBodyElement.empty();
     if (!resultData || resultData.length === 0) {
         movieTableBodyElement.append('<tr><td colspan="7" class="text-center">No movies found.</td></tr>');
+        resultData = [];
     }
     // Iterate through resultData
     for (let i = 0; i < resultData.length; i++) {
@@ -107,6 +111,7 @@ function handleMoviesResult(resultData) {
         nextButton.attr("href", getPageUrl(page + 1));
     }
 }
+
 /**
  * Syncs the dropdown UI with the current URL parameters on load.
  */
@@ -126,7 +131,66 @@ function syncSortDropdown() {
     }
 }
 
+/**
+ * Fetches movies for the current URL query string and remembers that query
+ * in sessionStorage so the list state can be restored when the user returns.
+ */
+function loadMovies() {
+    let queryString = window.location.search;
+    try { sessionStorage.setItem(STATE_KEY, queryString); } catch (e) {}
+
+    // cancel any in-flight request so a slow old response can't overwrite a newer one
+    if (currentRequest) currentRequest.abort();
+
+    currentRequest = jQuery.ajax({
+        dataType: "json",
+        method: "GET",
+        url: "api/movies" + queryString,
+        success: (resultData) => handleMoviesResult(resultData),
+        error: (jqXHR, textStatus) => {
+            if (textStatus === "abort") return;
+            console.error("Failed to fetch movies:", jqXHR);
+            jQuery("#movie_table_body").html('<tr><td colspan="7" class="text-center text-danger">Error retrieving movies from server.</td></tr>');
+        }
+    });
+}
+
+/**
+ * Reads the filter box, updates the URL (without reloading), and refreshes the list.
+ */
+function applyFilter() {
+    let params = new URLSearchParams(window.location.search);
+    let value = jQuery("#filter_input").val().trim();
+    if (value) params.set("filter", value); else params.delete("filter");
+    params.set("page", "1"); // new filter -> back to first page
+
+    let qs = params.toString();
+    history.replaceState(null, "", window.location.pathname + (qs ? "?" + qs : ""));
+    loadMovies();
+}
+
 jQuery(document).ready(function () {
+    // Returning with a bare URL (e.g. via the navbar)? Restore the last list state.
+    if (!window.location.search) {
+        try {
+            let saved = sessionStorage.getItem(STATE_KEY);
+            if (saved) history.replaceState(null, "", window.location.pathname + saved);
+        } catch (e) {}
+    }
+
+    // Filter box: show current filter and update the list as the user types
+    jQuery("#filter_input").val(new URLSearchParams(window.location.search).get("filter") || "");
+
+    let debounceTimer;
+    jQuery("#filter_input").on("input", function () {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(applyFilter, 300);
+    });
+    jQuery("#filter_clear").on("click", function () {
+        jQuery("#filter_input").val("");
+        applyFilter();
+    });
+
     syncSortDropdown();
     jQuery("#sort_select").on("change", function () {
         let selectedVal = jQuery(this).val();
@@ -148,7 +212,7 @@ jQuery(document).ready(function () {
         limitSelect.val(urlParams.get("limit"));
     }
 
-// Handle Page Size (N) Change
+    // Handle Page Size (N) Change
     limitSelect.on("change", function () {
         let selectedLimit = jQuery(this).val();
         let params = new URLSearchParams(window.location.search);
@@ -180,22 +244,7 @@ jQuery(document).ready(function () {
             }
         });
     });
-    /**
-     * Once this .js is loaded, following scripts will be executed by the browser
-     */
-    let queryString = window.location.search;
 
-    // Makes the HTTP GET request and passes query parameters to backend API
-    jQuery.ajax({
-        dataType: "json",
-        method: "GET",
-        url: "api/movies" + queryString,
-        success: (resultData) => handleMoviesResult(resultData),
-        error: (jqXHR) => {
-            console.error("Failed to fetch movies:", jqXHR);
-            jQuery("#movie_table_body").html('<tr><td colspan="7" class="text-center text-danger">Error retrieving movies from server.</td></tr>');
-        }
-    });
+    // Initial load (uses the restored or current URL query string)
+    loadMovies();
 });
-
-

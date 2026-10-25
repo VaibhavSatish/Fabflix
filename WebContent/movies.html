@@ -50,6 +50,15 @@
 <div class="card mb-4 shadow-sm">
   <div class="card-body py-2">
     <div class="form-row align-items-center justify-content-between">
+      <!-- Live filter: title, year, director, genre, star, rating -->
+      <div class="col-auto d-flex align-items-center my-1">
+        <label for="filter_input" class="me-2 mb-0 fw-bold">Filter:</label>
+        <input id="filter_input" type="search" class="form-control form-control-sm"
+               style="min-width: 280px;" autocomplete="off"
+               placeholder="Title, year, director, genre, star, rating...">
+        <button id="filter_clear" type="button" class="btn btn-sm btn-outline-secondary ms-2">Clear</button>
+      </div>
+
       <div class="col-auto d-flex align-items-center my-1">
         <label for="sort_select" class="mr-2 mb-0 font-weight-bold">Sort By:</label>
         <select id="sort_select" class="form-control form-control-sm" style="min-width: 280px;">

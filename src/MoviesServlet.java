@@ -56,9 +56,10 @@ public class MoviesServlet extends HttpServlet {
         String year = request.getParameter("year");
         String directorName = request.getParameter("director");
         String starName = request.getParameter("star");
+        String filter = request.getParameter("filter");
         String pageParam = request.getParameter("page");
 
-        // Set pagination (default to page 1, 20 items per page)
+        // Set pagination (default to page 1, 25 items per page)
         int page = 1;
         if (pageParam != null) {
             try {
@@ -162,12 +163,41 @@ public class MoviesServlet extends HttpServlet {
                 queryParams.add(startingTitleName.trim() + "%");
 
             } else {
+                // WHERE 1=1 so the live filter can always append "AND ..."
                 queryBuilder.append("""
                     WITH filtered_movies AS (
                         SELECT m.id, m.title, m.year, m.director, r.rating
                         FROM movies m
                         LEFT JOIN ratings r ON m.id = r.movie_id
+                        WHERE 1=1
                     """);
+            }
+
+            // Live filter: every space-separated word must match
+            // title, director, year, rating, a genre, or a star name.
+            if (filter != null && !filter.trim().isEmpty()) {
+                for (String token : filter.trim().split("\\s+")) {
+                    queryBuilder.append("""
+                         AND (m.title LIKE ?
+                           OR m.director LIKE ?
+                           OR CAST(m.year AS CHAR) LIKE ?
+                           OR CAST(r.rating AS CHAR) LIKE ?
+                           OR EXISTS (SELECT 1 FROM genres_in_movies gx
+                                      JOIN genres gg ON gg.id = gx.genre_id
+                                      WHERE gx.movie_id = m.id AND gg.name LIKE ?)
+                           OR EXISTS (SELECT 1 FROM stars_in_movies sx
+                                      JOIN stars ss ON ss.id = sx.star_id
+                                      WHERE sx.movie_id = m.id AND ss.name LIKE ?))
+                        """);
+                    String contains = "%" + token + "%";
+                    String prefix = token + "%";
+                    queryParams.add(contains);  // title
+                    queryParams.add(contains);  // director
+                    queryParams.add(prefix);    // year (prefix so "199" matches the 1990s while typing)
+                    queryParams.add(prefix);    // rating (prefix so "8" matches 8.x)
+                    queryParams.add(contains);  // genre
+                    queryParams.add(contains);  // star
+                }
             }
 
             // Append ordering and limit/offset for the CTE
@@ -199,7 +229,7 @@ public class MoviesServlet extends HttpServlet {
                            GROUP BY star_id) sc ON sc.star_id = s.id
                      GROUP BY sim.movie_id
                  ) st ON st.movie_id = fm.id
-                 GROUP BY fm.id, fm.title, fm.year, fm.director, fm.rating, st.stars, st.star_ids                     
+                 GROUP BY fm.id, fm.title, fm.year, fm.director, fm.rating, st.stars, st.star_ids
                  %s
                  """, cteOrderBy, outerOrderBy));
 
@@ -262,7 +292,7 @@ public class MoviesServlet extends HttpServlet {
 
         // default rating DESC, title ASC
         if (firstSort == null || firstSort.trim().isEmpty() ||
-            firstOrder == null || firstOrder.trim().isEmpty()) {
+                firstOrder == null || firstOrder.trim().isEmpty()) {
             return String.format(" ORDER BY %s DESC, %s ASC ", ratingCol, titleCol);
         }
 
