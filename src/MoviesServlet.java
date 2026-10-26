@@ -53,9 +53,18 @@ public class MoviesServlet extends HttpServlet {
         String genreName = request.getParameter("genre");
         String startingTitleName = request.getParameter("starting");
         String titleName = request.getParameter("title");
+        if (titleName == null || titleName.trim().isEmpty()) {
+            titleName = request.getParameter("titleName");
+        }
         String year = request.getParameter("year");
         String directorName = request.getParameter("director");
+        if (directorName == null || directorName.trim().isEmpty()) {
+            directorName = request.getParameter("directorName");
+        }
         String starName = request.getParameter("star");
+        if (starName == null || starName.trim().isEmpty()) {
+            starName = request.getParameter("starName");
+        }
         String filter = request.getParameter("filter");
         String pageParam = request.getParameter("page");
 
@@ -124,8 +133,10 @@ public class MoviesServlet extends HttpServlet {
 
                 // Exact match for year
                 if (year != null && !year.trim().isEmpty()) {
-                    queryBuilder.append(" AND m.year = ? ");
-                    queryParams.add(Integer.parseInt(year.trim()));
+                    try {
+                        queryBuilder.append(" AND m.year = ? ");
+                        queryParams.add(Integer.parseInt(year.trim()));
+                    } catch (NumberFormatException ignored) {}
                 }
 
                 // Substring match using LIKE %...%
