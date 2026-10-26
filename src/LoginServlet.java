@@ -49,6 +49,8 @@ public class LoginServlet extends HttpServlet {
 
         HttpSession session = request.getSession();
         session.setAttribute("authenticated", false);
+        session.removeAttribute("user");
+        session.removeAttribute("customerId");
 
         LoginPayload login;
 
@@ -67,7 +69,7 @@ public class LoginServlet extends HttpServlet {
         }
 
         String query =    """
-                            SELECT COUNT(*)
+                            SELECT id, first_name, last_name
                             FROM customers
                             WHERE email = ? AND password = ?
                           """;
@@ -88,17 +90,15 @@ public class LoginServlet extends HttpServlet {
             // Iterate through each row of rs
             JsonObject jsonObject = new JsonObject();
             int success = 1;
-            while (rs.next()) {
-                int num = Integer.parseInt(rs.getString(1));
-                request.getServletContext().log("getting " + num + " results");
-
-                if (num == 1) {
-                    success = 0;
-                    session.setAttribute("authenticated", true);
-                }
-
-                jsonObject.addProperty("code", success);
+            if (rs.next()) {
+                int customerId = rs.getInt("id");
+                success = 0;
+                session.setAttribute("authenticated", true);
+                session.setAttribute("user", login.email);
+                session.setAttribute("customerId", customerId);
             }
+
+            jsonObject.addProperty("code", success);
 
             rs.close();
             statement.close();

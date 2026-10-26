@@ -30,14 +30,16 @@ public class ShoppingCartServlet extends HttpServlet {
         // Retrieves data named "previousItems" from session
         @SuppressWarnings("unchecked")
         HashMap<String, Integer> previousItems = (HashMap<String, Integer>) session.getAttribute("previousItems");
+        if (previousItems == null) {
+            previousItems = (HashMap<String, Integer>) session.getAttribute("cart");
+        }
 
-        // If "previousItems" is not found it means this is a new user so we create a new previousItems
-        // ArrayList for the user
         if (previousItems == null) {
             // Initialize a new HashMap to store items and their quantities
             previousItems = new HashMap<>();
-            session.setAttribute("previousItems", previousItems);
         }
+        session.setAttribute("previousItems", previousItems);
+        session.setAttribute("cart", previousItems);
         // Log to localhost log
         request.getServletContext().log("getting " + previousItems.size() + " items");
         // Get parameter that sent by GET request url
