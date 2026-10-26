@@ -49,6 +49,7 @@ public class LoginServlet extends HttpServlet {
 
         HttpSession session = request.getSession();
         session.setAttribute("authenticated", false);
+        session.removeAttribute("user");
 
         LoginPayload login;
 
@@ -95,6 +96,7 @@ public class LoginServlet extends HttpServlet {
                 if (num == 1) {
                     success = 0;
                     session.setAttribute("authenticated", true);
+                    session.setAttribute("user", login.email);
                 }
 
                 jsonObject.addProperty("code", success);
