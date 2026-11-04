@@ -6,7 +6,7 @@ function onRecaptchaSuccess(response) {
 
 function handleLoginResult(resultData) {
     if (resultData["code"] === 0) {
-        window.location.href = "index.html";
+        window.location.href = "dashboard.html";
         return;
     }
     const response = jQuery("#loginResponse");
@@ -31,7 +31,7 @@ jQuery( '#loginForm' ).submit(function( event ) {
     console.log(recaptcha);
     jQuery.ajax({
         type: 'POST',
-        url: 'api/fabflix/_dashboard',
+        url: 'api/employee-login',
         contentType: 'application/json',
         data: JSON.stringify({"email": email, "password": password, "recaptcha": recaptcha}),
         dataType: 'json',

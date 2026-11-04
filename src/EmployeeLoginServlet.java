@@ -22,7 +22,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 
-@WebServlet(name = "EmployeeLoginServlet", urlPatterns = "/api/fabflix/_dashboard")
+@WebServlet(name = "EmployeeLoginServlet", urlPatterns = "/api/employee-login")
 public class EmployeeLoginServlet extends HttpServlet {
     @Serial
     private static final long serialVersionUID = 1L;
@@ -100,6 +100,7 @@ public class EmployeeLoginServlet extends HttpServlet {
 
                 HttpSession session = request.getSession(true);
                 session.setAttribute("authenticated", true);
+                session.setAttribute("employee", true);
                 session.setAttribute("user", login.email);
                 session.setAttribute("employee_name", employee_name);
 
