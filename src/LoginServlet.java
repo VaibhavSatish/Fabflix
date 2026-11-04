@@ -1,6 +1,11 @@
 import com.google.gson.Gson;
 import com.google.gson.JsonSyntaxException;
 import com.google.gson.JsonObject;
+import org.jasypt.util.password.PasswordEncryptor;
+import org.jasypt.util.password.StrongPasswordEncryptor;
+
+import javax.naming.InitialContext;
+import javax.naming.NamingException;
 import jakarta.servlet.ServletConfig;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -8,11 +13,6 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
-import org.jasypt.util.password.PasswordEncryptor;
-import org.jasypt.util.password.StrongPasswordEncryptor;
-
-import javax.naming.InitialContext;
-import javax.naming.NamingException;
 import javax.sql.DataSource;
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -30,12 +30,6 @@ public class LoginServlet extends HttpServlet {
     private DataSource dataSource;
     private final PasswordEncryptor passwordEncryptor = new StrongPasswordEncryptor();
     private final Gson gson = new Gson();
-
-    // Define a simple DTO to match incoming JSON
-    private static class LoginPayload {
-        String email;
-        String password;
-    }
 
     @Override
     public void init(ServletConfig config) throws ServletException {
@@ -57,17 +51,19 @@ public class LoginServlet extends HttpServlet {
         try (BufferedReader reader = request.getReader()) {
             login = gson.fromJson(reader, LoginPayload.class);
             if (login == null || login.email == null || login.password == null) {
-                sendJsonResponse(response, 200, -1, "Invalid request payload.");
+                sendJsonResponse(response, HttpServletResponse.SC_OK, -1, "Invalid request payload.");
                 return;
             }
         } catch (JsonSyntaxException e) {
-            sendJsonResponse(response, 200, -1, "Malformed JSON.");
+            sendJsonResponse(response, HttpServletResponse.SC_OK, -1, "Malformed JSON.");
             return;
         }
 
         String query = """
-                SELECT id, password FROM customers WHERE email = ?
-                """;
+            SELECT id, password 
+            FROM customers 
+            WHERE email = ?
+            """;
 
         int statusCode = 1; // 1 means login failure by default
         Integer customerId = null;
@@ -95,6 +91,7 @@ public class LoginServlet extends HttpServlet {
                 if (oldSession != null) {
                     oldSession.invalidate();
                 }
+
                 HttpSession session = request.getSession(true);
                 session.setAttribute("authenticated", true);
                 session.setAttribute("user", login.email);
@@ -118,6 +115,7 @@ public class LoginServlet extends HttpServlet {
         if (errorMessage != null) {
             jsonObject.addProperty("errorMessage", errorMessage);
         }
+
         try (PrintWriter out = response.getWriter()) {
             out.write(jsonObject.toString());
         }
