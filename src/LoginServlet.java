@@ -67,6 +67,12 @@ public class LoginServlet extends HttpServlet {
             out.write(jsonObject.toString());
             return;
         }
+        if (!RecaptchaVerifyUtils.verify(login.recaptcha)) {
+            JsonObject jsonObject = new JsonObject();
+            jsonObject.addProperty("code", -2);
+            out.write(jsonObject.toString());
+            return;
+        }
 
         String query =    """
                             SELECT id, first_name, last_name
