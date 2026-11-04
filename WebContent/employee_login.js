@@ -45,5 +45,4 @@ jQuery( '#loginForm' ).submit(function( event ) {
     grecaptcha.reset();
     recaptcha = undefined;
 
-
 });

@@ -29,6 +29,8 @@ public class LoginFilter implements Filter {
         allowedURIs.add("login.js");
         allowedURIs.add("login.css");
         allowedURIs.add("api/login");
+        allowedURIs.add("employee_login.html");
+        allowedURIs.add("api/fabflix/_dashboard");
         allowedURIs.add("favicon.ico");
     }
 

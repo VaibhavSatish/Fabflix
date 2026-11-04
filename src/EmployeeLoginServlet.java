@@ -46,7 +46,7 @@ public class EmployeeLoginServlet extends HttpServlet {
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws IOException {
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
-        PrintWriter out = response.getWriter();
+
         LoginPayload login;
         try (BufferedReader reader = request.getReader()) {
             login = gson.fromJson(reader, LoginPayload.class);
@@ -58,16 +58,16 @@ public class EmployeeLoginServlet extends HttpServlet {
             sendJsonResponse(response, HttpServletResponse.SC_OK, -1, "Malformed JSON.");
             return;
         }
+
+        // Check reCAPTCHA status safely using our unified response helper
         if (!RecaptchaVerifyUtils.verify(login.recaptcha)) {
-            JsonObject jsonObject = new JsonObject();
-            jsonObject.addProperty("code", -2);
-            out.write(jsonObject.toString());
+            sendJsonResponse(response, HttpServletResponse.SC_OK, -2, "Recaptcha failed!");
             return;
         }
 
         String query = """
-            SELECT password 
-            FROM employees 
+            SELECT password, fullname
+            FROM employees
             WHERE email = ?
             """;
 
@@ -122,8 +122,10 @@ public class EmployeeLoginServlet extends HttpServlet {
             jsonObject.addProperty("errorMessage", errorMessage);
         }
 
+        // Single location where response writer is opened, flushed, and closed safely
         try (PrintWriter out = response.getWriter()) {
             out.write(jsonObject.toString());
+            out.flush();
         }
     }
 }
