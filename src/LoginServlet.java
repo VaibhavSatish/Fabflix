@@ -46,7 +46,7 @@ public class LoginServlet extends HttpServlet {
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws IOException {
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
-
+        PrintWriter out = response.getWriter();
         LoginPayload login;
         try (BufferedReader reader = request.getReader()) {
             login = gson.fromJson(reader, LoginPayload.class);
