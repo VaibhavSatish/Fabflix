@@ -51,13 +51,18 @@ public class SingleStarServlet extends HttpServlet {
             // Get a connection from dataSource
 
             // Construct a query with parameter represented by "?"
+            // Movies are ordered newest first, ties alphabetical (id last so titles and ids always pair up).
+            // Separated by '|' instead of ', ' because some movie titles contain commas.
             String query = """
-                   SELECT s.name, s.birth_year, 
-                          GROUP_CONCAT(m.title ORDER BY m.id SEPARATOR ', ') AS titles,
-                          GROUP_CONCAT(m.id ORDER BY m.id SEPARATOR ', ') AS movie_ids
-                   from stars s LEFT JOIN stars_in_movies sm ON s.id = sm.star_id 
-                       LEFT JOIN movies m ON m.id = sm.movie_id WHERE s.id=?
-                    """;
+                   SELECT s.name, s.birth_year,
+                          GROUP_CONCAT(m.title ORDER BY m.year DESC, m.title ASC, m.id ASC SEPARATOR '|') AS titles,
+                          GROUP_CONCAT(m.id ORDER BY m.year DESC, m.title ASC, m.id ASC SEPARATOR '|') AS movie_ids
+                   FROM stars s
+                   LEFT JOIN stars_in_movies sm ON s.id = sm.star_id
+                   LEFT JOIN movies m ON m.id = sm.movie_id
+                   WHERE s.id = ?
+                   GROUP BY s.id, s.name, s.birth_year
+                   """;
 
             // Declare our statement
             PreparedStatement statement = conn.prepareStatement(query);

@@ -15,9 +15,10 @@ import java.sql.Connection;
 import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.text.SimpleDateFormat;
 import java.util.Map;
 
-// Declaring WebServlet mapped to "/api/place-order"
+// Declaring WebServlet mapped to "/api/order"
 @WebServlet(name = "OrderServlet", urlPatterns = "/api/order")
 public class OrderServlet extends HttpServlet {
     private static final long serialVersionUID = 2L;
@@ -31,6 +32,26 @@ public class OrderServlet extends HttpServlet {
         } catch (NamingException e) {
             e.printStackTrace();
         }
+    }
+
+    private Date parseExpirationDate(String dateStr) {
+        if (dateStr == null || dateStr.trim().isEmpty()) {
+            return null;
+        }
+        String trimmed = dateStr.trim();
+        String[] formats = {"yyyy-MM-dd", "MM/dd/yyyy", "yyyy/MM/dd", "MM-dd-yyyy"};
+        for (String format : formats) {
+            try {
+                SimpleDateFormat sdf = new SimpleDateFormat(format);
+                sdf.setLenient(false);
+                java.util.Date parsed = sdf.parse(trimmed);
+                return new Date(parsed.getTime());
+            } catch (Exception ignored) {}
+        }
+        try {
+            return Date.valueOf(trimmed);
+        } catch (Exception ignored) {}
+        return null;
     }
 
     /**
@@ -59,30 +80,28 @@ public class OrderServlet extends HttpServlet {
         String cardNumber = request.getParameter("cardNumber");
         String expirationDateStr = request.getParameter("expirationDate");
 
-        Integer customerId = (Integer) session.getAttribute("customerId");
-
-        @SuppressWarnings("unchecked")
-        Map<String, Integer> cart = (Map<String, Integer>) session.getAttribute("cart");
-
         try (Connection conn = dataSource.getConnection()) {
 
-            // 1. Verify credit card details in the creditcards table
+            // 1. Verify credit card details in the credit_cards table
             String verifyCardQuery = """
                     SELECT id 
                     FROM credit_cards
                     WHERE id = ? AND first_name = ? AND last_name = ? AND expiration = ?
                     """;
 
+            Date expirationDate = parseExpirationDate(expirationDateStr);
             boolean cardValid = false;
-            try (PreparedStatement cardStmt = conn.prepareStatement(verifyCardQuery)) {
-                cardStmt.setString(1, cardNumber);
-                cardStmt.setString(2, firstName);
-                cardStmt.setString(3, lastName);
-                cardStmt.setDate(4, Date.valueOf(expirationDateStr));
+            if (expirationDate != null && cardNumber != null && firstName != null && lastName != null) {
+                try (PreparedStatement cardStmt = conn.prepareStatement(verifyCardQuery)) {
+                    cardStmt.setString(1, cardNumber.trim());
+                    cardStmt.setString(2, firstName.trim());
+                    cardStmt.setString(3, lastName.trim());
+                    cardStmt.setDate(4, expirationDate);
 
-                try (ResultSet rs = cardStmt.executeQuery()) {
-                    if (rs.next()) {
-                        cardValid = true;
+                    try (ResultSet rs = cardStmt.executeQuery()) {
+                        if (rs.next()) {
+                            cardValid = true;
+                        }
                     }
                 }
             }
@@ -96,29 +115,92 @@ public class OrderServlet extends HttpServlet {
                 return;
             }
 
+            // Resolve customerId if not already in session
+            Integer customerId = (Integer) session.getAttribute("customerId");
+            if (customerId == null) {
+                String userEmail = (String) session.getAttribute("user");
+                if (userEmail != null && !userEmail.trim().isEmpty()) {
+                    String findCustQuery = "SELECT id FROM customers WHERE email = ?";
+                    try (PreparedStatement custStmt = conn.prepareStatement(findCustQuery)) {
+                        custStmt.setString(1, userEmail.trim());
+                        try (ResultSet rs = custStmt.executeQuery()) {
+                            if (rs.next()) {
+                                customerId = rs.getInt("id");
+                                session.setAttribute("customerId", customerId);
+                            }
+                        }
+                    }
+                }
+            }
+            if (customerId == null && cardNumber != null) {
+                String findCustByCard = "SELECT id FROM customers WHERE credit_card_id = ? OR (first_name = ? AND last_name = ?) LIMIT 1";
+                try (PreparedStatement custStmt = conn.prepareStatement(findCustByCard)) {
+                    custStmt.setString(1, cardNumber.trim());
+                    custStmt.setString(2, firstName != null ? firstName.trim() : "");
+                    custStmt.setString(3, lastName != null ? lastName.trim() : "");
+                    try (ResultSet rs = custStmt.executeQuery()) {
+                        if (rs.next()) {
+                            customerId = rs.getInt("id");
+                            session.setAttribute("customerId", customerId);
+                        }
+                    }
+                }
+            }
+
+            // Retrieve shopping cart from session (supports both "cart" and "previousItems")
+            @SuppressWarnings("unchecked")
+            Map<String, Integer> cart = (Map<String, Integer>) session.getAttribute("cart");
+            if (cart == null || cart.isEmpty()) {
+                cart = (Map<String, Integer>) session.getAttribute("previousItems");
+            }
+
+            if (cart == null || cart.isEmpty()) {
+                responseJsonObject.addProperty("status", "fail");
+                responseJsonObject.addProperty("message", "Your cart is empty. Please add items before placing an order.");
+                response.setStatus(200);
+                out.write(responseJsonObject.toString());
+                return;
+            }
+
             // 3. Payment succeeded -> Insert order items into the sales table
             String insertSaleQuery = """
                     INSERT INTO sales (customer_id, movie_id, sale_date, quantity) 
                     VALUES (?, ?, CURDATE(), ?)
                     """;
 
-            try (PreparedStatement saleStmt = conn.prepareStatement(insertSaleQuery)) {
-                if (cart != null && !cart.isEmpty()) {
-                    for (Map.Entry<String, Integer> entry : cart.entrySet()) {
-                        String movieId = entry.getKey();
-                        int quantity = entry.getValue();
+            String findMovieQuery = "SELECT id FROM movies WHERE id = ? OR title = ? LIMIT 1";
 
-                        saleStmt.setInt(1, customerId);
-                        saleStmt.setString(2, movieId);
-                        saleStmt.setInt(3, quantity);
-                        saleStmt.addBatch();
+            try (PreparedStatement saleStmt = conn.prepareStatement(insertSaleQuery);
+                 PreparedStatement findMovieStmt = conn.prepareStatement(findMovieQuery)) {
+
+                for (Map.Entry<String, Integer> entry : cart.entrySet()) {
+                    String itemKey = entry.getKey();
+                    int quantity = (entry.getValue() != null && entry.getValue() > 0) ? entry.getValue() : 1;
+
+                    String resolvedMovieId = null;
+                    findMovieStmt.setString(1, itemKey);
+                    findMovieStmt.setString(2, itemKey);
+                    try (ResultSet rs = findMovieStmt.executeQuery()) {
+                        if (rs.next()) {
+                            resolvedMovieId = rs.getString("id");
+                        }
                     }
-                    saleStmt.executeBatch();
+
+                    if (resolvedMovieId == null) {
+                        resolvedMovieId = itemKey;
+                    }
+
+                    saleStmt.setInt(1, customerId != null ? customerId : 0);
+                    saleStmt.setString(2, resolvedMovieId);
+                    saleStmt.setInt(3, quantity);
+                    saleStmt.addBatch();
                 }
+                saleStmt.executeBatch();
             }
 
             // 4. Clear shopping cart and return success status
             session.removeAttribute("cart");
+            session.removeAttribute("previousItems");
 
             responseJsonObject.addProperty("status", "success");
             responseJsonObject.addProperty("message", "Order placed successfully!");
