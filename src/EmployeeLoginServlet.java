@@ -22,7 +22,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 
-@WebServlet(name = "LoginServlet", urlPatterns = "/api/fabflix/_dashboard")
+@WebServlet(name = "EmployeeLoginServlet", urlPatterns = "/api/fabflix/_dashboard")
 public class EmployeeLoginServlet extends HttpServlet {
     @Serial
     private static final long serialVersionUID = 1L;
