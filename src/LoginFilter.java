@@ -74,7 +74,9 @@ public class LoginFilter implements Filter {
 
     private boolean isEmployeePage(String requestURI) {
         String uri = requestURI.toLowerCase();
-        return uri.contains("dashboard.html") || uri.contains("/api/employee");
+        return uri.contains("dashboard.html")
+                || uri.contains("dashboard.js")
+                || uri.contains("/api/dashboard");
     }
 
     private boolean isUrlAllowedWithoutLogin(String requestURI) {
