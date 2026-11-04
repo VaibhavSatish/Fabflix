@@ -1,14 +1,17 @@
-import com.google.gson.*;
-
-import javax.naming.InitialContext;
-import javax.naming.NamingException;
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonSyntaxException;
 import jakarta.servlet.ServletConfig;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import org.jasypt.util.password.PasswordEncryptor;
+import org.jasypt.util.password.StrongPasswordEncryptor;
 
+import javax.naming.InitialContext;
+import javax.naming.NamingException;
 import javax.sql.DataSource;
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -17,7 +20,6 @@ import java.io.Serial;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-
 
 
 // Declaring a WebServlet called MovieServlet, which maps to url "/api/movies"
@@ -67,9 +69,9 @@ public class LoginServlet extends HttpServlet {
         }
 
         String query =    """
-                            SELECT COUNT(*)
+                            SELECT password
                             FROM customers
-                            WHERE email = ? AND password = ?
+                            WHERE email = ?
                           """;
 
         // Get a connection from dataSource and let resource manager close the connection after usage.
@@ -78,10 +80,9 @@ public class LoginServlet extends HttpServlet {
             // Declare our statement
             PreparedStatement statement = conn.prepareStatement(query);
 
-
+            PasswordEncryptor password = new StrongPasswordEncryptor();
             // Perform the query
             statement.setString(1, login.email);
-            statement.setString(2, login.password);
 
             ResultSet rs = statement.executeQuery();
 
@@ -89,10 +90,9 @@ public class LoginServlet extends HttpServlet {
             JsonObject jsonObject = new JsonObject();
             int success = 1;
             while (rs.next()) {
-                int num = Integer.parseInt(rs.getString(1));
-                request.getServletContext().log("getting " + num + " results");
-
-                if (num == 1) {
+                String hashed_pwd = rs.getString("password");
+                boolean pwd_check = password.checkPassword(login.password, hashed_pwd);
+                if (pwd_check) {
                     success = 0;
                     session.setAttribute("authenticated", true);
                 }
