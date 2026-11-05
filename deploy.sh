@@ -5,5 +5,5 @@
 set -eo pipefail
 
 mvn clean package
-cp target/cs122b.war "${TOMCAT_HOME}"/webapps
+cp target/fabflix.war "${TOMCAT_HOME}"/webapps
 
