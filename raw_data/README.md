@@ -26,3 +26,8 @@
 | Genres         | Not present in this file             |
 | StarsInMovies  | Not present in the file              |
 | GenresInMovies | Not present in this file             |
+
+
+### Inconsistencies 
+For the Actors63.xml, I accounted for any `empty dob` and `n.a` by replacing it with null. Additionally, if the dob is `195x`, 
+for example, it is replaced with null as the date is not certain.
