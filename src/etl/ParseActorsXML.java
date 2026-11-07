@@ -1,5 +1,6 @@
 package etl;
 
+import javax.sql.DataSource;
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.parsers.SAXParser;
 import javax.xml.parsers.SAXParserFactory;
@@ -24,12 +25,12 @@ public class ParseActorsXML extends DefaultHandler {
 
     public List<Stars> starList;
     public final String path = "raw_data/stanford-movies/actors63.xml";
+    public DataSource dataSource;
     public String starId;
     public int starNo = 1;
     // <stagename> -> name, <dob> -> birth_year
     private String tempVal;
     private Stars tempStar;
-    private String tempLastName;
     private StringBuilder tempName;
     private String url = System.getenv("FABFLIX_DB_URL");
     private String user = System.getenv("FABFLIX_DB_USER");
@@ -145,15 +146,8 @@ public class ParseActorsXML extends DefaultHandler {
             if (tempStar.validSchema()) {
                 starList.add(tempStar);
             }
-
-        } else if (qName.equalsIgnoreCase("firstname") || qName.equalsIgnoreCase("givenname")) {
-            if (tempVal.trim().isEmpty()) {
-                return;
-            }
-            tempName.append(tempVal.trim());
-            tempName.append(tempLastName);
-            tempStar.setName(tempName.toString());
-
+        } else if (qName.equalsIgnoreCase("stagename")) {
+            tempStar.setName(Helpers.formatName(tempVal.trim()));
         } else if (qName.equalsIgnoreCase("dob")) {
             if (tempVal.trim().isEmpty() || !Helpers.isNumeric(tempVal)) {
                 tempStar.setBirthYear(null);
@@ -162,11 +156,6 @@ public class ParseActorsXML extends DefaultHandler {
                 tempStar.setBirthYear(Integer.parseInt(tempVal));
             }
 
-        } else if (qName.equalsIgnoreCase("familyname")) {
-            if (tempVal.trim().isEmpty()) {
-                return;
-            }
-            tempLastName = tempVal.trim();
         }
     }
 
