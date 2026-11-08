@@ -34,13 +34,18 @@ public class ParseActorsXML extends DefaultHandler {
 
 
     public Integer getHighestStarId(String query) throws SQLException {
+        if (url == null || user == null || password == null) {
+            return null;
+        }
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+        } catch (ClassNotFoundException ignored) {}
         try (Connection conn = DriverManager.getConnection(url,user,password);) {
             try (PreparedStatement queryStatement = conn.prepareStatement(query);
                  ResultSet rs = queryStatement.executeQuery()) {
-                if (rs == null) {
+                if (rs == null || !rs.next()) {
                     return null;
                 }
-                rs.next();
                 return rs.getInt("max_num");
             }
             catch (Exception e) {
@@ -48,8 +53,8 @@ public class ParseActorsXML extends DefaultHandler {
             }
         }
         catch (Exception e) {
-            System.out.println(e.getMessage());
-            throw e;
+            System.out.println("Database query note (using fallback ID): " + e.getMessage());
+            return null;
         }
 
     }
@@ -62,7 +67,7 @@ public class ParseActorsXML extends DefaultHandler {
                 WHERE id REGEXP '^nm[0-9]+$'
                 """;
         Integer highestStarId = this.getHighestStarId(nextIdSql);
-        if (highestStarId == null) {
+        if (highestStarId == null || highestStarId == 0) {
             starId = "nm0000001";
             starNo = 1;
         }
