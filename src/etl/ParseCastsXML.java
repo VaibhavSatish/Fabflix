@@ -75,7 +75,7 @@ public class ParseCastsXML extends DefaultHandler {
                 || lower.equals("n/a") || lower.equals("sr");
     }
 
-    public Integer getHighestStarId(String query) throws SQLException {
+    public Integer getHighestStarId(String query) {
         if (url == null || user == null || password == null) {
             return null;
         }
@@ -95,18 +95,16 @@ public class ParseCastsXML extends DefaultHandler {
         }
     }
 
-    public void initStarId() throws SQLException {
+    public void initStarId() {
         String nextIdSql = """
                 SELECT IFNULL(MAX(CAST(SUBSTRING(id, 3) AS UNSIGNED)), 0) AS max_num
                 FROM stars
                 WHERE id REGEXP '^nm[0-9]+$'
                 """;
         Integer highestStarId = null;
-        try {
-            highestStarId = this.getHighestStarId(nextIdSql);
-        } catch (Exception e) {
-            // fallback gracefully if database is not reachable
-        }
+
+        highestStarId = this.getHighestStarId(nextIdSql);
+
 
         if (highestStarId == null || highestStarId == 0) {
             starId = "nm0000001";
@@ -139,6 +137,7 @@ public class ParseCastsXML extends DefaultHandler {
         System.out.println("No of Stars '" + starList.size() + "'.");
         System.out.println("No of StarsInMovies '" + starsInMoviesList.size() + "'.");
         System.out.println("Inconsistencies summary:");
+
         System.out.println("  Total <m> records parsed: " + totalRecords);
         System.out.println("  Empty/missing actor entries skipped: " + emptyActorCount);
         System.out.println("  Placeholder actor entries (sa, none, etc.) skipped: " + placeholderActorCount);
@@ -181,7 +180,6 @@ public class ParseCastsXML extends DefaultHandler {
     @Override
     public void endElement(String uri, String localName, String qName) {
         String text = tempVal.toString().trim();
-
         if (qName.equalsIgnoreCase("dirid")) {
             currentDirId = text;
         } else if (qName.equalsIgnoreCase("is")) {
@@ -202,13 +200,13 @@ public class ParseCastsXML extends DefaultHandler {
             inM = false;
             totalRecords++;
 
-            // 1. Movie ID verification
+            // Movie ID verification
             if (currentFilmId.isEmpty()) {
                 emptyMovieIdCount++;
                 return;
             }
 
-            // 2. Actor verification
+            // Actor verification
             if (currentActor.isEmpty()) {
                 emptyActorCount++;
                 return;
@@ -225,7 +223,7 @@ public class ParseCastsXML extends DefaultHandler {
                 return;
             }
 
-            // 3. Star resolution / de-duplication
+            // Star resolution / de-duplication
             String starKey = formattedActor.toLowerCase();
             Stars star = starMap.get(starKey);
             if (star == null) {
@@ -237,7 +235,7 @@ public class ParseCastsXML extends DefaultHandler {
                 starList.add(star);
             }
 
-            // 4. Movie resolution / de-duplication
+            // Movie resolution / de-duplication
             if (!movieMap.containsKey(currentFilmId)) {
                 Movies movie = new Movies();
                 movie.setId(currentFilmId);
@@ -247,7 +245,7 @@ public class ParseCastsXML extends DefaultHandler {
                 moviesList.add(movie);
             }
 
-            // 5. StarsInMovies association (check for duplicates)
+            // StarsInMovies association (check for duplicates)
             String simKey = currentFilmId + ":" + star.id;
             if (seenStarsInMovies.contains(simKey)) {
                 duplicateCount++;
