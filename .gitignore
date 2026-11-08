@@ -124,6 +124,9 @@ setenv.sh
 *.log
 logs.txt
 
+# Raw data
+raw_data/stanford-movies/
+
 # BlueJ files
 *.ctxt
 
