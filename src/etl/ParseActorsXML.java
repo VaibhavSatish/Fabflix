@@ -25,16 +25,13 @@ public class ParseActorsXML extends DefaultHandler {
 
     public List<Stars> starList;
     public final String path = "raw_data/stanford-movies/actors63.xml";
-    public DataSource dataSource;
     public String starId;
     public int starNo = 1;
-    // <stagename> -> name, <dob> -> birth_year
     private String tempVal;
     private Stars tempStar;
-    private StringBuilder tempName;
-    private String url = System.getenv("FABFLIX_DB_URL");
-    private String user = System.getenv("FABFLIX_DB_USER");
-    private String password = System.getenv("FABFLIX_DB_PASSWORD");
+    private String url = Helpers.getURL();
+    private String user = Helpers.getUser();
+    private String password = Helpers.getPassword();
 
 
     public Integer getHighestStarId(String query) throws SQLException {
@@ -125,7 +122,6 @@ public class ParseActorsXML extends DefaultHandler {
         if (qName.equalsIgnoreCase("actor")) {
             // We encountered a new Employee tag and create a new instance of employee
             tempStar = new Stars();
-            tempName = new StringBuilder();
         }
     }
 

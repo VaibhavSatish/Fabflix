@@ -10,8 +10,17 @@ public class Movies {
         this.id = id;
     }
 
-    public void setTitle(String id) {
+    public void setTitle(String title) {
         this.title = title;
+    }
+
+    public boolean validSchema() {
+        return this.id != null && !this.id.isEmpty() && this.title != null && !this.title.isEmpty();
+    }
+
+    @Override
+    public String toString() {
+        return String.format("ID: %s, Title: %s, Year: %d, Director: %s", this.id, this.title, this.year, this.director);
     }
 
     public void setYear(int year) {

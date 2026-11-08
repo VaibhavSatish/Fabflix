@@ -1,6 +1,25 @@
 package etl;
 
 public class Helpers {
+    public static String getURL() {
+        String url = System.getenv("FABFLIX_DB_URL");
+        if (url == null || url.trim().isEmpty()) {
+            return "jdbc:mysql://localhost:3306/moviedb";
+        }
+        return url;
+    }
+
+    public static String getUser() {
+        String user = System.getenv("FABFLIX_DB_USER");
+        return (user != null && !user.trim().isEmpty()) ? user : "mytestuser";
+    }
+
+    public static String getPassword() {
+        String password = System.getenv("FABFLIX_DB_PASSWORD");
+        return (password != null && !password.trim().isEmpty()) ? password : "My6$Password";
+    }
+
+
     public static boolean isNumeric(String s) {
         if (s == null || s.isEmpty()) {
             return false;
@@ -25,7 +44,11 @@ public class Helpers {
         if (name == null || name.trim().isEmpty()) {
             return "";
         }
-        // Add a space between two captial letters in same word
+
+        // Replace ~ with space
+        name = name.replace('~', ' ');
+
+        // Add a space between two capital letters in same word
         name = name.replaceAll("(?<=[a-z])(?=[A-Z])", " ");
 
         // Add a space before common prefix
@@ -42,9 +65,10 @@ public class Helpers {
         // Replace ` in nickname with '
         name = name.replace('`','\'' );
 
-        // Remove ~
-        name = name.replace("~", "");
-        // Remove \' (accent mark)
-        return name.replace("\\'", "");
+        // Remove TeX accent escapes like \', \", \`, \^, \~, or bare \
+        name = name.replaceAll("\\\\([\"'`^~=])?", "").replace("\\", "");
+
+        // Collapse multiple spaces and trim
+        return name.replaceAll("\\s+", " ").trim();
     }
 }
