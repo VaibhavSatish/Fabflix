@@ -29,7 +29,6 @@ public class LoginFilter implements Filter {
         allowedURIs.add("login.js");
         allowedURIs.add("login.css");
         allowedURIs.add("api/login");
-        allowedURIs.add("_dashboard");
         allowedURIs.add("employee_login.html");
         allowedURIs.add("employee_login.js");
         allowedURIs.add("api/employee-login");
