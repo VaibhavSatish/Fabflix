@@ -11,12 +11,12 @@ public class Helpers {
 
     public static String getUser() {
         String user = System.getenv("FABFLIX_DB_USER");
-        return (user != null && !user.trim().isEmpty()) ? user : "mytestuser";
+        return user ;
     }
 
     public static String getPassword() {
         String password = System.getenv("FABFLIX_DB_PASSWORD");
-        return (password != null && !password.trim().isEmpty()) ? password : "My6$Password";
+        return password ;
     }
 
 
