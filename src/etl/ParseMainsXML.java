@@ -10,11 +10,18 @@ import etl.schemas.Movies;
 import etl.schemas.Stars;
 import etl.schemas.StarsInMovies;
 import org.xml.sax.Attributes;
+import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
 import org.xml.sax.helpers.DefaultHandler;
 
+import java.io.BufferedWriter;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileWriter;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -38,6 +45,7 @@ public class ParseMainsXML extends DefaultHandler {
     public List<StarsInMovies> starsInMoviesList;
 
     public final String path = "raw_data/stanford-movies/mains243.xml";
+    public final String reportPath = "raw_data/mains_inconsistencies.txt";
 
     public String starId;
     public int starNo = 1;
@@ -82,6 +90,7 @@ public class ParseMainsXML extends DefaultHandler {
     private List<String> currentFilmCats = new ArrayList<>();
     private List<String> currentFilmCatTexts = new ArrayList<>();
 
+    private PrintWriter reportWriter;
     private String url = Helpers.getURL();
     private String user = Helpers.getUser();
     private String password = Helpers.getPassword();
@@ -363,7 +372,7 @@ public class ParseMainsXML extends DefaultHandler {
             return results;
         }
 
-        // Check delimiter-separated tokens (e.g. "Romt Comd", "Dram Docu", "Romt. Comd")
+        // Check delimiter-separated tokens
         String[] tokens = trimmed.split("[\\s./;,]+");
         if (tokens.length > 1) {
             boolean matchedAny = false;
@@ -379,7 +388,7 @@ public class ParseMainsXML extends DefaultHandler {
             }
         }
 
-        // Check camelCase tokens (e.g. "RomtAdvt", "FantH*")
+        // Check camelCase tokens
         Pattern pattern = Pattern.compile("[A-Z]?[a-z]+|[A-Z]+(?=[A-Z]|$)");
         Matcher matcher = pattern.matcher(trimmed);
         List<String> camelTokens = new ArrayList<>();
@@ -400,7 +409,7 @@ public class ParseMainsXML extends DefaultHandler {
             }
         }
 
-        // Fallback: title-case if within 32 character VARCHAR limit
+        // Fallback
         if (trimmed.length() <= 32 && !trimmed.matches("^[?0-9]+$")) {
             String formatted = Character.toUpperCase(trimmed.charAt(0))
                     + (trimmed.length() > 1 ? trimmed.substring(1) : "");
@@ -419,15 +428,45 @@ public class ParseMainsXML extends DefaultHandler {
     private void parseDocument() throws ParserConfigurationException, SAXException, IOException {
         SAXParserFactory saxParserFactory = SAXParserFactory.newInstance();
         SAXParser saxParser = saxParserFactory.newSAXParser();
-        saxParser.parse(new File(path), this);
+
+        try (InputStreamReader reader = new InputStreamReader(new FileInputStream(path), StandardCharsets.ISO_8859_1)) {
+            InputSource inputSource = new InputSource(reader);
+            saxParser.parse(inputSource, this);
+        }
+    }
+
+    private void logInconsistency(String message) {
+        if (reportWriter != null) {
+            reportWriter.println(message);
+        }
     }
 
     private void printData() {
+        if (reportWriter != null) {
+            reportWriter.println("\nInconsistencies summary:");
+            reportWriter.println("  Total <film> records parsed: " + totalFilmsParsed);
+            reportWriter.println("  Empty/missing film ID (<fid>) skipped: " + emptyFidCount);
+            reportWriter.println("  Empty film title (<t>) skipped: " + emptyTitleCount);
+            reportWriter.println("  Unknown/placeholder title ('NKT') skipped: " + placeholderTitleCount);
+            reportWriter.println("  Invalid/uncertain year formats ('19yy', '199x', etc.) skipped: " + invalidYearCount);
+            reportWriter.println("  Duplicate film ID entries skipped: " + duplicateFidCount);
+            reportWriter.println("  Films missing category/genre: " + missingGenreCount);
+            if (duplicateGenreInMovieCount > 0) {
+                reportWriter.println("  Duplicate (movie, genre) associations skipped: " + duplicateGenreInMovieCount);
+            }
+            if (emptyDirectorCount > 0) {
+                reportWriter.println("  Films with missing director set to 'Unknown': " + emptyDirectorCount);
+            }
+            reportWriter.close();
+        }
+
+        // Clean console output
         System.out.println("No of Movies '" + moviesList.size() + "'.");
         System.out.println("No of Genres '" + genresList.size() + "'.");
         System.out.println("No of GenresInMovies '" + genresInMoviesList.size() + "'.");
         System.out.println("No of Stars '" + starList.size() + "'.");
         System.out.println("No of StarsInMovies '" + starsInMoviesList.size() + "'.");
+        System.out.println("Parsing complete. Detailed inconsistency report written to " + reportPath);
         System.out.println("Inconsistencies summary:");
         System.out.println("  Total <film> records parsed: " + totalFilmsParsed);
         System.out.println("  Empty/missing film ID (<fid>) skipped: " + emptyFidCount);
@@ -460,6 +499,15 @@ public class ParseMainsXML extends DefaultHandler {
 
         initGenres();
         tempVal = new StringBuilder();
+
+        try {
+            File reportFile = new File(reportPath);
+            reportWriter = new PrintWriter(new BufferedWriter(new FileWriter(reportFile, StandardCharsets.UTF_8)));
+            reportWriter.println("=== Mains XML Parsing Inconsistency Report ===");
+        } catch (IOException e) {
+            System.err.println("Could not open inconsistency report file: " + e.getMessage());
+            reportWriter = null;
+        }
     }
 
     @Override
@@ -506,7 +554,6 @@ public class ParseMainsXML extends DefaultHandler {
                 currentDirn = text;
             } else if (qName.equalsIgnoreCase("director")) {
                 inDirector = false;
-                // Handle inconsistency where some directors use <dirn> instead of <dirname>
                 currentDirector = !currentDirname.isEmpty() ? currentDirname : currentDirn;
             }
             return;
@@ -548,24 +595,28 @@ public class ParseMainsXML extends DefaultHandler {
                 // 1. Validate fid
                 if (currentFid.isEmpty()) {
                     emptyFidCount++;
+                    logInconsistency("[Inconsistency Report] Element: <fid>, Value: [] -> Empty/missing film ID skipped.");
                     return;
                 }
                 if (seenFids.contains(currentFid)) {
                     duplicateFidCount++;
+                    logInconsistency("[Inconsistency Report] Element: <fid>, Value: [" + currentFid + "] -> Duplicate film ID skipped.");
                     return;
                 }
 
                 // 2. Validate title
                 if (currentTitle.isEmpty()) {
                     emptyTitleCount++;
+                    logInconsistency("[Inconsistency Report] Element: <t>, Value: [] -> Empty film title skipped.");
                     return;
                 }
                 if (currentTitle.equalsIgnoreCase("NKT") || currentTitle.equalsIgnoreCase("N.K.T.")) {
                     placeholderTitleCount++;
+                    logInconsistency("[Inconsistency Report] Element: <t>, Value: [" + currentTitle + "] -> Placeholder title skipped.");
                     return;
                 }
 
-                // Clean title (remove TeX accent markers, backslashes, normalize spaces)
+                // Clean title
                 String title = currentTitle.replace('~', ' ')
                         .replaceAll("\\\\([\"'`^~=])?", "")
                         .replace("\\", "")
@@ -573,6 +624,7 @@ public class ParseMainsXML extends DefaultHandler {
                         .trim();
                 if (title.isEmpty()) {
                     emptyTitleCount++;
+                    logInconsistency("[Inconsistency Report] Element: <t>, Value: [] -> Empty film title skipped.");
                     return;
                 }
 
@@ -583,10 +635,12 @@ public class ParseMainsXML extends DefaultHandler {
                     parsedYear = Integer.parseInt(yearStr.trim());
                     if (parsedYear < 1000 || parsedYear > 2050) {
                         invalidYearCount++;
+                        logInconsistency("[Inconsistency Report] Element: <year>, Value: [" + yearStr + "] -> Invalid/uncertain year skipped.");
                         return;
                     }
                 } catch (NumberFormatException e) {
                     invalidYearCount++;
+                    logInconsistency("[Inconsistency Report] Element: <year>, Value: [" + yearStr + "] -> Invalid/uncertain year skipped.");
                     return;
                 }
 
@@ -603,6 +657,7 @@ public class ParseMainsXML extends DefaultHandler {
                 if (director.isEmpty()) {
                     director = "Unknown";
                     emptyDirectorCount++;
+                    logInconsistency("[Inconsistency Report] Element: <director>, Value: [] -> Missing director set to 'Unknown'.");
                 } else {
                     director = Helpers.formatName(director);
                 }
@@ -651,12 +706,14 @@ public class ParseMainsXML extends DefaultHandler {
 
                 if (movieGenreNames.isEmpty()) {
                     missingGenreCount++;
+                    logInconsistency("[Inconsistency Report] Element: <film>, Value: [" + currentFid + "] -> Film missing category/genre.");
                 } else {
                     for (String gname : movieGenreNames) {
                         Genres genre = getOrCreateGenre(gname);
                         String gimKey = genre.id + ":" + currentFid;
                         if (seenGenresInMovies.contains(gimKey)) {
                             duplicateGenreInMovieCount++;
+                            logInconsistency("[Inconsistency Report] Element: <cat>, Value: [" + gname + "] -> Duplicate (movie, genre) association skipped.");
                         } else {
                             seenGenresInMovies.add(gimKey);
                             genresInMoviesList.add(new GenresInMovies(genre.id, currentFid));

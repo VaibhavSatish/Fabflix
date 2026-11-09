@@ -25,4 +25,6 @@ public class Stars {
     public String toString() {
         return String.format("ID: %s\nName: %s\nDOB: %d\n", this.id, this.name, this.birthYear);
     }
+
+    public String getName() { return this.name; }
 }

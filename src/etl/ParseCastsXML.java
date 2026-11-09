@@ -8,10 +8,18 @@ import etl.schemas.Movies;
 import etl.schemas.Stars;
 import etl.schemas.StarsInMovies;
 import org.xml.sax.Attributes;
+import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
 import org.xml.sax.helpers.DefaultHandler;
 
+import java.io.BufferedWriter;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileWriter;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -30,6 +38,7 @@ public class ParseCastsXML extends DefaultHandler {
     public List<Movies> moviesList;
     public List<StarsInMovies> starsInMoviesList;
     public final String path = "raw_data/stanford-movies/casts124.xml";
+    public final String reportPath = "raw_data/casts_inconsistencies.txt";
 
     public String starId;
     public int starNo = 1;
@@ -55,6 +64,7 @@ public class ParseCastsXML extends DefaultHandler {
     private String currentActor = "";
     private boolean inM = false;
 
+    private PrintWriter reportWriter;
     private String url = Helpers.getURL();
     private String user = Helpers.getUser();
     private String password = Helpers.getPassword();
@@ -105,7 +115,6 @@ public class ParseCastsXML extends DefaultHandler {
 
         highestStarId = this.getHighestStarId(nextIdSql);
 
-
         if (highestStarId == null || highestStarId == 0) {
             starId = "nm0000001";
             starNo = 1;
@@ -129,15 +138,38 @@ public class ParseCastsXML extends DefaultHandler {
     private void parseDocument() throws ParserConfigurationException, SAXException, IOException {
         SAXParserFactory saxParserFactory = SAXParserFactory.newInstance();
         SAXParser saxParser = saxParserFactory.newSAXParser();
-        saxParser.parse(path, this);
+
+        try (InputStreamReader reader = new InputStreamReader(new FileInputStream(path), StandardCharsets.ISO_8859_1)) {
+            InputSource inputSource = new InputSource(reader);
+            saxParser.parse(inputSource, this);
+        }
+    }
+
+    private void logInconsistency(String message) {
+        if (reportWriter != null) {
+            reportWriter.println(message);
+        }
     }
 
     private void printData() {
+        if (reportWriter != null) {
+            reportWriter.println("\nInconsistencies summary:");
+            reportWriter.println("  Total <m> records parsed: " + totalRecords);
+            reportWriter.println("  Empty/missing actor entries skipped: " + emptyActorCount);
+            reportWriter.println("  Placeholder actor entries (sa, none, etc.) skipped: " + placeholderActorCount);
+            reportWriter.println("  Duplicate (movie, actor) associations skipped: " + duplicateCount);
+            if (emptyMovieIdCount > 0) {
+                reportWriter.println("  Empty movie ID entries skipped: " + emptyMovieIdCount);
+            }
+            reportWriter.close();
+        }
+
+        // Clean console output
         System.out.println("No of Movies '" + moviesList.size() + "'.");
         System.out.println("No of Stars '" + starList.size() + "'.");
         System.out.println("No of StarsInMovies '" + starsInMoviesList.size() + "'.");
+        System.out.println("Parsing complete. Detailed inconsistency report written to " + reportPath);
         System.out.println("Inconsistencies summary:");
-
         System.out.println("  Total <m> records parsed: " + totalRecords);
         System.out.println("  Empty/missing actor entries skipped: " + emptyActorCount);
         System.out.println("  Placeholder actor entries (sa, none, etc.) skipped: " + placeholderActorCount);
@@ -156,6 +188,15 @@ public class ParseCastsXML extends DefaultHandler {
         movieMap = new HashMap<>();
         seenStarsInMovies = new HashSet<>();
         tempVal = new StringBuilder();
+
+        try {
+            File reportFile = new File(reportPath);
+            reportWriter = new PrintWriter(new BufferedWriter(new FileWriter(reportFile, StandardCharsets.UTF_8)));
+            reportWriter.println("=== Casts XML Parsing Inconsistency Report ===");
+        } catch (IOException e) {
+            System.err.println("Could not open inconsistency report file: " + e.getMessage());
+            reportWriter = null;
+        }
     }
 
     @Override
@@ -203,23 +244,27 @@ public class ParseCastsXML extends DefaultHandler {
             // Movie ID verification
             if (currentFilmId.isEmpty()) {
                 emptyMovieIdCount++;
+                logInconsistency("[Inconsistency Report] Element: <f>, Value: [] -> Empty movie ID skipped.");
                 return;
             }
 
             // Actor verification
             if (currentActor.isEmpty()) {
                 emptyActorCount++;
+                logInconsistency("[Inconsistency Report] Element: <actor>, Value: [] -> Empty/missing actor entry skipped.");
                 return;
             }
 
             if (isPlaceholderActor(currentActor)) {
                 placeholderActorCount++;
+                logInconsistency("[Inconsistency Report] Element: <actor>, Value: [" + currentActor + "] -> Placeholder actor entry skipped.");
                 return;
             }
 
             String formattedActor = Helpers.formatName(currentActor);
             if (formattedActor.isEmpty() || isPlaceholderActor(formattedActor)) {
                 emptyActorCount++;
+                logInconsistency("[Inconsistency Report] Element: <actor>, Value: [" + currentActor + "] -> Empty/missing actor entry skipped.");
                 return;
             }
 
@@ -249,6 +294,7 @@ public class ParseCastsXML extends DefaultHandler {
             String simKey = currentFilmId + ":" + star.id;
             if (seenStarsInMovies.contains(simKey)) {
                 duplicateCount++;
+                logInconsistency("[Inconsistency Report] Element: <actor>, Value: [" + formattedActor + "] -> Duplicate entry skipped.");
                 return;
             }
 
@@ -259,7 +305,7 @@ public class ParseCastsXML extends DefaultHandler {
     }
 
     public static void main(String[] args) throws ParserConfigurationException, IOException, SAXException, SQLException {
-        etl.ParseCastsXML parseCastsXML = new ParseCastsXML();
+        ParseCastsXML parseCastsXML = new ParseCastsXML();
         parseCastsXML.runExample();
     }
 }
