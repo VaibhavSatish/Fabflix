@@ -35,6 +35,7 @@ function renderMetadata(resultData) {
 
 jQuery("#addStarForm").submit(function (event) {
     event.preventDefault();
+    const $form = jQuery(this);
     jQuery.ajax({
         type: "POST",
         url: "api/dashboard/star",
@@ -44,13 +45,17 @@ jQuery("#addStarForm").submit(function (event) {
             name: jQuery("#starName").val(),
             birthYear: jQuery("#starBirthYear").val()
         }),
-        success: handleStarResult,
+        success: function(response) {
+            handleStarResult(response);
+            $form[0].reset();
+        },
         error: () => setResponse("#starResponse", "Failed to add star.", false)
     });
 });
 
 jQuery("#addMovieForm").submit(function (event) {
     event.preventDefault();
+    const $form = jQuery(this);
     jQuery.ajax({
         type: "POST",
         url: "api/dashboard/movie",
@@ -64,7 +69,10 @@ jQuery("#addMovieForm").submit(function (event) {
             genreName: jQuery("#movieGenreName").val(),
             rating: jQuery("#movieRating").val()
         }),
-        success: handleMovieResult,
+        success: function(response) {
+            handleMovieResult(response);
+            $form[0].reset();
+        },
         error: () => setResponse("#movieResponse", "Failed to add movie. Make sure stored-procedure.sql has been run.", false)
     });
 });

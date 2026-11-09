@@ -65,9 +65,9 @@ public class AddMovieServlet extends HttpServlet {
         String ratingText = readTrimmed(payload, "rating");
 
         if (title.isEmpty() || director.isEmpty() || starName.isEmpty()
-                || genreName.isEmpty() || yearText.isEmpty() || ratingText.isEmpty()) {
+                || genreName.isEmpty() || yearText.isEmpty()) {
             sendJson(response, HttpServletResponse.SC_OK, -1,
-                    "Title, year, director, star name, genre name, and rating are required.");
+                    "Title, year, director, star name, and genre name are required.");
             return;
         }
 
@@ -79,16 +79,19 @@ public class AddMovieServlet extends HttpServlet {
             return;
         }
 
-        float rating;
-        try {
-            rating = Float.parseFloat(ratingText);
-        } catch (NumberFormatException e) {
-            sendJson(response, HttpServletResponse.SC_OK, -1, "Rating must be a number.");
-            return;
-        }
-        if (Float.isNaN(rating) || Float.isInfinite(rating) || rating < 0 || rating > 10) {
-            sendJson(response, HttpServletResponse.SC_OK, -1, "Rating must be between 0 and 10.");
-            return;
+        Float rating = null;
+        if (!ratingText.isEmpty()) {
+            try {
+                float parsedRating = Float.parseFloat(ratingText);
+                if (Float.isNaN(parsedRating) || Float.isInfinite(parsedRating) || parsedRating < 0 || parsedRating > 10) {
+                    sendJson(response, HttpServletResponse.SC_OK, -1, "Rating must be between 0 and 10.");
+                    return;
+                }
+                rating = parsedRating;
+            } catch (NumberFormatException e) {
+                sendJson(response, HttpServletResponse.SC_OK, -1, "Rating must be a number.");
+                return;
+            }
         }
 
         try (Connection conn = dataSource.getConnection();
@@ -98,7 +101,13 @@ public class AddMovieServlet extends HttpServlet {
             statement.setString(3, director);
             statement.setString(4, starName);
             statement.setString(5, genreName);
-            statement.setFloat(6, rating);
+
+            if (rating != null) {
+                statement.setFloat(6, rating);
+            } else {
+                statement.setNull(6, Types.FLOAT);
+            }
+
             statement.registerOutParameter(7, Types.VARCHAR);
             statement.execute();
 

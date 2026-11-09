@@ -30,15 +30,16 @@ BEGIN
 
     START TRANSACTION;
 
+    -- Rating is now optional, removed from mandatory check
     IF p_title IS NULL OR TRIM(p_title) = ''
         OR p_year IS NULL
         OR p_director IS NULL OR TRIM(p_director) = ''
         OR p_star_name IS NULL OR TRIM(p_star_name) = ''
-        OR p_genre_name IS NULL OR TRIM(p_genre_name) = ''
-        OR p_rating IS NULL THEN
-        SET p_message = 'All fields are required: title, year, director, star name, genre name, and rating.';
+        OR p_genre_name IS NULL OR TRIM(p_genre_name) = '' THEN
+        SET p_message = 'All required fields must be provided: title, year, director, star name, and genre name.';
         ROLLBACK;
-    ELSEIF p_rating < 0 OR p_rating > 10 THEN
+        -- Validate rating only if it is provided
+    ELSEIF p_rating IS NOT NULL AND (p_rating < 0 OR p_rating > 10) THEN
         SET p_message = 'Rating must be between 0 and 10.';
         ROLLBACK;
     ELSE
@@ -67,8 +68,11 @@ BEGIN
             INSERT INTO movies (id, title, year, director)
             VALUES (v_movie_id, p_title, p_year, p_director);
 
-            INSERT INTO ratings (movie_id, rating, vote_count)
-            VALUES (v_movie_id, p_rating, 0);
+            -- Only insert into ratings if a rating was supplied
+            IF p_rating IS NOT NULL THEN
+                INSERT INTO ratings (movie_id, rating, vote_count)
+                VALUES (v_movie_id, p_rating, 0);
+            END IF;
 
             SET v_star_id = (
                 SELECT id
