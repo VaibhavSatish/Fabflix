@@ -1,0 +1,35 @@
+=== Actor XML Parsing Inconsistency Report ===
+[Inconsistency Report] Element: <actor>, Value: [Kenneth Branagh] -> Duplicate entry skipped.
+[Inconsistency Report] Element: <actor>, Value: [Wilford Brimley] -> Duplicate entry skipped.
+[Inconsistency Report] Element: <actor>, Value: [Colin Campbell] -> Duplicate entry skipped.
+[Inconsistency Report] Element: <actor>, Value: [John Cassavetes] -> Duplicate entry skipped.
+[Inconsistency Report] Element: <actor>, Value: [William Devane] -> Duplicate entry skipped.
+[Inconsistency Report] Element: <actor>, Value: [Derek Farr] -> Duplicate entry skipped.
+[Inconsistency Report] Element: <actor>, Value: [Charles Farrell] -> Duplicate entry skipped.
+[Inconsistency Report] Element: <actor>, Value: [Frances Fisher] -> Duplicate entry skipped.
+[Inconsistency Report] Element: <actor>, Value: [Peter Graves] -> Duplicate entry skipped.
+[Inconsistency Report] Element: <actor>, Value: [Laurence Harvey] -> Duplicate entry skipped.
+[Inconsistency Report] Element: <actor>, Value: [Nicky Henson] -> Duplicate entry skipped.
+[Inconsistency Report] Element: <actor>, Value: [William Holden] -> Duplicate entry skipped.
+[Inconsistency Report] Element: <actor>, Value: [Rex Ingram] -> Duplicate entry skipped.
+[Inconsistency Report] Element: <actor>, Value: [Charles King] -> Duplicate entry skipped.
+[Inconsistency Report] Element: <actor>, Value: [Jack Lambert] -> Duplicate entry skipped.
+[Inconsistency Report] Element: <actor>, Value: [Jane March] -> Duplicate entry skipped.
+[Inconsistency Report] Element: <actor>, Value: [Spanky Mc Farland] -> Duplicate entry skipped.
+[Inconsistency Report] Element: <actor>, Value: [Mary Morris] -> Duplicate entry skipped.
+[Inconsistency Report] Element: <actor>, Value: [Carrie Ann Morrow] -> Duplicate entry skipped.
+[Inconsistency Report] Element: <actor>, Value: [Jennifer ONeill] -> Duplicate entry skipped.
+[Inconsistency Report] Element: <actor>, Value: [Raymond Pellegrin] -> Duplicate entry skipped.
+[Inconsistency Report] Element: <actor>, Value: [Harvey Stephens] -> Duplicate entry skipped.
+[Inconsistency Report] Element: <actor>, Value: [Sting] -> Duplicate entry skipped.
+[Inconsistency Report] Element: <actor>, Value: [Terry Thomas] -> Duplicate entry skipped.
+[Inconsistency Report] Element: <actor>, Value: [Ann Todd] -> Duplicate entry skipped.
+[Inconsistency Report] Element: <actor>, Value: [Beverly Tyler] -> Duplicate entry skipped.
+[Inconsistency Report] Element: <actor>, Value: [Vanessa Williams] -> Duplicate entry skipped.
+
+Inconsistencies summary:
+  Total records parsed: 6863
+  Empty/missing actor entries skipped: 0
+  Placeholder actor entries (sa, none, etc.) skipped: 0
+  Duplicate actor entries skipped: 27
+  Successfully loaded valid stars: 6836
