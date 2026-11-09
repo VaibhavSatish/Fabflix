@@ -32,7 +32,7 @@
 For the Actors63.xml, I accounted for any `empty dob` and `n.a` by replacing it with null. Additionally, if the dob is `195x` or `1965+`, 
 for example, it is replaced with null as the date is not certain.
 If the stagename, had special accent marks, these will be removed. If the stage name has a suffix (i.e. `jr` it is standardizing to `jr.`). 
-Finally, any situation of `SnakeCase` gets split into separate words `Snake Case`. Nicknames are also standardized as `Hello 'cs122b' World`.
+Finally, any situation of `PascalCase` gets split into separate words `Pascal Case`. Nicknames are also standardized as `Hello 'cs122b' World`.
 
 For the Casts124.xml, I accounted for any empty or missing actors (`<a>`). Additionally, I remove any placeholder / unknown actors (`sa`, `none`).
 In addition, I cleaned up any whitespace, line breaks, escape sequences, whitespace and carriage return.
