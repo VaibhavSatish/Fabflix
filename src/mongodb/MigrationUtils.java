@@ -58,6 +58,16 @@ public final class MigrationUtils {
         return count;
     }
 
+    /**
+     * Converts a MySQL DATE to a java.util.Date at midnight UTC, so the stored
+     * BSON date shows the same calendar day regardless of the JVM's time zone.
+     * Returns null for a null input.
+     */
+    public static Date convertMySQLDatetoUtcDate(java.sql.Date sqlDate) {
+        if (sqlDate == null) return null;
+        return Date.from(sqlDate.toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant());
+    }
+
     /** Splits a MySQL GROUP_CONCAT result into a trimmed List, handling nulls. */
     public static List<String> splitCsv(String csv) {
         List<String> result = new ArrayList<>();

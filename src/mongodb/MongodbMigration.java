@@ -52,7 +52,12 @@ public class MongodbMigration {
             MigrateMovies.createMovieIndex(db.getCollection(MigrateMovies.COLLECTION_NAME));
             System.out.printf("  %d documents inserted.%n%n", movies);
 
-            // TODO: add users, unlinked credit cards, and employee collections. (See **SCHEMA.md** for more details)
+            System.out.println("[2/4] users");
+            int users = MigrateUsers.migrateUsers(mysql, db);
+            MigrateUsers.createUserIndex(db.getCollection(MigrateUsers.COLLECTION_NAME));
+            System.out.printf("  %d documents inserted.%n%n", users);
+
+            // TODO: add unlinked credit cards and employee collections. (See **SCHEMA.md** for more details)
         }
 
         System.out.printf("Migration complete in %d ms.%n", System.currentTimeMillis() - start);
