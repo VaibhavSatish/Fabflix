@@ -64,7 +64,10 @@ public class MongodbMigration {
             );
             System.out.printf("  %d documents inserted.%n%n", unlinked_credit_cards);
 
-            // TODO: add employee collections. (See **SCHEMA.md** for more details)
+            System.out.println("[4/4] employees");
+            int employees = MigrateEmployees.migrateEmployees(mysql, db);
+            MigrateEmployees.createEmployeeIndex(db.getCollection(MigrateEmployees.COLLECTION_NAME));
+            System.out.printf(" %d documents inserted.%n%n", employees);
         }
 
         System.out.printf("Migration complete in %d ms.%n", System.currentTimeMillis() - start);
