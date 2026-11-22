@@ -30,8 +30,8 @@ public final class MigrationUtils {
     public static final String MYSQL_URL      = getEnv("FABFLIX_DB_URL", "jdbc:mysql://localhost:3306/moviedb");
     public static final String MYSQL_USER     = getEnv("FABFLIX_DB_USER", "");
     public static final String MYSQL_PASSWORD = getEnv("FABFLIX_DB_PASSWORD", "");
-    public static final String MONGO_URI      = getEnv("MONGODB_URI", "mongodb://localhost:27017");
-    public static final String MONGO_DB       = getEnv("MONGODB_DB", "moviedb");
+    public static final String MONGO_URI      = getEnv("FABFLIX_MONGODB_URL", "mongodb://localhost:27017");
+    public static final String MONGO_DB       = getEnv("FABFLIX_MONGODB_NAME", "moviedb");
 
     /** Number of documents sent to MongoDB per insertMany call. */
     public static final int BATCH_SIZE = 500;
