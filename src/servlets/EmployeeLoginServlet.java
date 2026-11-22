@@ -29,21 +29,8 @@ import java.io.Serial;
 public class EmployeeLoginServlet extends HttpServlet {
     @Serial
     private static final long serialVersionUID = 1L;
-
-    private DataSource dataSource;
     private final PasswordEncryptor passwordEncryptor = new StrongPasswordEncryptor();
     private final Gson gson = new Gson();
-
-    @Override
-    public void init(ServletConfig config) throws ServletException {
-        super.init(config);
-        try {
-            InitialContext ctx = new InitialContext();
-            dataSource = (DataSource) ctx.lookup("java:comp/env/jdbc/moviedb");
-        } catch (NamingException e) {
-            throw new ServletException("Failed to lookup JDBC DataSource", e);
-        }
-    }
 
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws IOException {

@@ -17,8 +17,6 @@ public class GenresDataRetriever {
        try (MongoClient client = MongoClients.create(DatabaseUtils.DB_URL)) {
            MongoDatabase db = client.getDatabase(DatabaseUtils.DB_NAME);
 
-           // Unwind genres array, filter out non-string (e.g. UNDEFINED) entries,
-           // group to get distinct values, then sort alphabetically.
            List<Document> pipeline = Arrays.asList(
                new Document("$unwind", "$genres"),
                new Document("$match", new Document("genres", new Document("$type", "string"))),

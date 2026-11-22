@@ -12,17 +12,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * Handles adding a movie (with optional rating, a star, and a genre)
- * into the MongoDB "movies" and "stars" collections.
- *
- * Logic mirrors the MySQL add_movie stored procedure:
- *   1. Reject duplicates (same title + year + director).
- *   2. Generate a new tt-prefixed movie ID.
- *   3. Reuse an existing star by name, or create a new nm-prefixed one.
- *   4. Reuse an existing genre or add it to the movie's genres array.
- *   5. Insert / update atomically and return a human-readable message.
- */
 public class AddMovieDataRetriever {
 
     private static final String MOVIES_COLLECTION = "movies";

@@ -1,4 +1,4 @@
-package servlets;// This annotation maps this Java Servlet Class to a URL
+package servlets;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
@@ -11,7 +11,6 @@ import org.bson.Document;
 
 import java.io.IOException;
 import java.io.PrintWriter;
-import java.util.ArrayList;
 import java.util.List;
 
 @WebServlet(name = "servlets.SingleMovieServlet", urlPatterns = "/api/movie")

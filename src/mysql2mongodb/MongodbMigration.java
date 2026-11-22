@@ -6,22 +6,6 @@ import com.mongodb.client.MongoDatabase;
 
 import java.sql.Connection;
 
-/**
- * Migrates the Fabflix MySQL database into MongoDB, one collection at a time.
- *
- * <p>Each collection lives in its own class with three functions:
- * <ul>
- *   <li>{@code migrateXxx}      – queries MySQL, builds documents, inserts them in batches</li>
- *   <li>{@code buildXxxDocument} – turns one row (or row set) into a Mongo Document</li>
- *   <li>{@code createXxxIndex}   – creates the indexes for that collection</li>
- * </ul>
- *
- * <p>Collections: movies, users (with embedded credit_cards and sales),
- * unlinked_credit_cards, employees.
- *
- * <p>Connection settings come from environment variables; see {@link MigrationUtils}.
- * Every migrateXxx drops its collection first, so the whole run is safe to repeat.
- */
 public class MongodbMigration {
 
     public static void main(String[] args) {

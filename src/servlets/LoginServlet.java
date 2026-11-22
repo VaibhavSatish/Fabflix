@@ -8,10 +8,6 @@ import org.bson.Document;
 import org.jasypt.util.password.PasswordEncryptor;
 import org.jasypt.util.password.StrongPasswordEncryptor;
 
-import javax.naming.InitialContext;
-import javax.naming.NamingException;
-import jakarta.servlet.ServletConfig;
-import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,21 +26,8 @@ import java.io.Serial;
 public class LoginServlet extends HttpServlet {
     @Serial
     private static final long serialVersionUID = 1L;
-
-    private DataSource dataSource;
     private final PasswordEncryptor passwordEncryptor = new StrongPasswordEncryptor();
     private final Gson gson = new Gson();
-
-    @Override
-    public void init(ServletConfig config) throws ServletException {
-        super.init(config);
-        try {
-            InitialContext ctx = new InitialContext();
-            dataSource = (DataSource) ctx.lookup("java:comp/env/jdbc/moviedb");
-        } catch (NamingException e) {
-            throw new ServletException("Failed to lookup JDBC DataSource", e);
-        }
-    }
 
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws IOException {
