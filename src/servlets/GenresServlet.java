@@ -2,20 +2,15 @@ package servlets;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-
-import javax.naming.InitialContext;
-import javax.naming.NamingException;
-import jakarta.servlet.ServletConfig;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import javax.sql.DataSource;
+
 import java.io.IOException;
 import java.io.PrintWriter;
-import java.sql.Connection;
-import java.sql.ResultSet;
-import java.sql.Statement;
+import data_retriever.GenresDataRetriever;
+import java.util.ArrayList;
 
 
 // Declaring a WebServlet called MovieServlet, which maps to url "/api/movies"
@@ -23,15 +18,6 @@ import java.sql.Statement;
 public class GenresServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
 
-    private DataSource dataSource;
-
-    public void init(ServletConfig config) {
-        try {
-            dataSource = (DataSource) new InitialContext().lookup("java:comp/env/jdbc/moviedb");
-        } catch (NamingException e) {
-            e.printStackTrace();
-        }
-    }
 
     /**
      * @see HttpServlet#doGet(HttpServletRequest request, HttpServletResponse response)
@@ -42,32 +28,15 @@ public class GenresServlet extends HttpServlet {
 
         // Output stream to STDOUT
         PrintWriter out = response.getWriter();
-
-        // Get a connection from dataSource and let resource manager close the connection after usage.
-        try (Connection conn = dataSource.getConnection()) {
-
-            // Declare our statement
-            Statement statement = conn.createStatement();
-
-            String query =  """
-                            SELECT name
-                            FROM genres
-                            """;
-            // Perform the query
-            ResultSet rs = statement.executeQuery(query);
-
+        try {
+            ArrayList<String> genres = GenresDataRetriever.RetrieveGenreData();
             JsonArray jsonArray = new JsonArray();
-
-            // Iterate through each row of rs
-            while (rs.next()) {
-                String genre_name = rs.getString(1);
-
-
-                // Create a jsonArray full of genre_names
-                jsonArray.add(genre_name);
+            for (String genre : genres) {
+                if (genre != null) {
+                    jsonArray.add(genre);
+                }
             }
-            rs.close();
-            statement.close();
+
 
             // Log to localhost log
             request.getServletContext().log("getting " + jsonArray.size() + " results");
@@ -76,8 +45,7 @@ public class GenresServlet extends HttpServlet {
             out.write(jsonArray.toString());
             // Set response status to 200 (OK)
             response.setStatus(200);
-
-        } catch (Exception e) {
+        }catch (Exception e) {
 
             // Write error message JSON object to output
             JsonObject jsonObject = new JsonObject();
@@ -86,11 +54,9 @@ public class GenresServlet extends HttpServlet {
 
             // Set response status to 500 (Internal Server Error)
             response.setStatus(500);
-        } finally {
+
+        }finally{
             out.close();
         }
-
-        // Always remember to close db connection after usage. Here it's done by try-with-resources
-
     }
 }
