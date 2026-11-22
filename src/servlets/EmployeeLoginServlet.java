@@ -3,6 +3,7 @@ package servlets;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonSyntaxException;
+import data_retriever.EmployeeLoginDataRetriever;
 import jakarta.servlet.ServletConfig;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -10,6 +11,7 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import org.bson.Document;
 import org.jasypt.util.password.PasswordEncryptor;
 import org.jasypt.util.password.StrongPasswordEncryptor;
 import recaptcha.RecaptchaVerifyUtils;
@@ -22,9 +24,6 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.Serial;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 
 @WebServlet(name = "servlets.EmployeeLoginServlet", urlPatterns = "/api/employee-login")
 public class EmployeeLoginServlet extends HttpServlet {
@@ -69,31 +68,26 @@ public class EmployeeLoginServlet extends HttpServlet {
             return;
         }
 
-        String query = """
-            SELECT password, fullname
-            FROM employees
-            WHERE email = ?
-            """;
 
         int statusCode = 1; // 1 means login failure by default
-        String employee_name = null;
+        String employeeName = null;
+        String storedHashPassword = null;
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement statement = conn.prepareStatement(query)) {
+        try {
 
-            statement.setString(1, login.email);
-
-            try (ResultSet rs = statement.executeQuery()) {
-                if (rs.next()) {
-                    String dbId = rs.getString("fullname");
-                    String storedHash = rs.getString("password");
-
-                    if (passwordEncryptor.checkPassword(login.password, storedHash)) {
-                        statusCode = 0; // Success
-                        employee_name = dbId;
-                    }
-                }
+            Document employeeLoginDocument = EmployeeLoginDataRetriever.retrieveEmployeeLoginData(login.email);
+            if (employeeLoginDocument != null) {
+                employeeName = employeeLoginDocument.getString("fullname");
+                storedHashPassword = employeeLoginDocument.getString("password");
             }
+
+
+
+
+            if (passwordEncryptor.checkPassword(login.password, storedHashPassword)) {
+                statusCode = 0; // Success
+            }
+
 
             if (statusCode == 0) {
                 // Invalidate old session / create a fresh session to prevent session fixation
@@ -106,7 +100,7 @@ public class EmployeeLoginServlet extends HttpServlet {
                 session.setAttribute("authenticated", true);
                 session.setAttribute("employee", true);
                 session.setAttribute("user", login.email);
-                session.setAttribute("employee_name", employee_name);
+                session.setAttribute("employee_name", employeeName);
 
                 sendJsonResponse(response, HttpServletResponse.SC_OK, 0, null);
             } else {

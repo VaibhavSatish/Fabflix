@@ -5,7 +5,6 @@ import com.google.gson.JsonSyntaxException;
 import com.google.gson.JsonObject;
 import data_retriever.LoginDataRetriever;
 import org.bson.Document;
-import org.bson.types.ObjectId;
 import org.jasypt.util.password.PasswordEncryptor;
 import org.jasypt.util.password.StrongPasswordEncryptor;
 
@@ -26,9 +25,6 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.Serial;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 
 @WebServlet(name = "servlets.LoginServlet", urlPatterns = "/api/login")
 public class LoginServlet extends HttpServlet {
@@ -77,9 +73,14 @@ public class LoginServlet extends HttpServlet {
         int statusCode = 1; // 1 means login failure by default
 
         try {
-            Document loginDocument = LoginDataRetriever.RetrieveLoginData(login.email);
-            Integer id = loginDocument.getInteger("_id");
-            String storedHashedPassword = loginDocument.getString("password");
+            String storedHashedPassword = null;
+            Integer id = null;
+            Document loginDocument = LoginDataRetriever.retrieveLoginData(login.email);
+            if (loginDocument != null) {
+                id = loginDocument.getInteger("_id");
+                storedHashedPassword = loginDocument.getString("password");
+            }
+
 
             if (passwordEncryptor.checkPassword(login.password, storedHashedPassword)) {
                 statusCode = 0; // Success

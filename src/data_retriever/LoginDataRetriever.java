@@ -12,7 +12,7 @@ import org.bson.Document;
 public class LoginDataRetriever {
    private static final String COLLECTION_NAME =  "users";
 
-   public static Document RetrieveLoginData(String email) {
+   public static Document retrieveLoginData(String email) {
        try (MongoClient client = MongoClients.create(DatabaseUtils.DB_URL)) {
            MongoDatabase db = client.getDatabase(DatabaseUtils.DB_NAME);
            Bson filter = Filters.eq("email", email);
