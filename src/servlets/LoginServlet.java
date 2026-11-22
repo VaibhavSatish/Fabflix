@@ -3,6 +3,9 @@ package servlets;
 import com.google.gson.Gson;
 import com.google.gson.JsonSyntaxException;
 import com.google.gson.JsonObject;
+import data_retriever.LoginDataRetriever;
+import org.bson.Document;
+import org.bson.types.ObjectId;
 import org.jasypt.util.password.PasswordEncryptor;
 import org.jasypt.util.password.StrongPasswordEncryptor;
 
@@ -70,31 +73,18 @@ public class LoginServlet extends HttpServlet {
             return;
         }
 
-        String query = """
-            SELECT id, password 
-            FROM customers 
-            WHERE email = ?
-            """;
 
         int statusCode = 1; // 1 means login failure by default
-        Integer customerId = null;
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement statement = conn.prepareStatement(query)) {
+        try {
+            Document loginDocument = LoginDataRetriever.RetrieveLoginData(login.email);
+            Integer id = loginDocument.getInteger("_id");
+            String storedHashedPassword = loginDocument.getString("password");
 
-            statement.setString(1, login.email);
-
-            try (ResultSet rs = statement.executeQuery()) {
-                if (rs.next()) {
-                    int dbId = rs.getInt("id");
-                    String storedHash = rs.getString("password");
-
-                    if (passwordEncryptor.checkPassword(login.password, storedHash)) {
-                        statusCode = 0; // Success
-                        customerId = dbId;
-                    }
-                }
+            if (passwordEncryptor.checkPassword(login.password, storedHashedPassword)) {
+                statusCode = 0; // Success
             }
+
 
             if (statusCode == 0) {
                 // Invalidate old session / create a fresh session to prevent session fixation
@@ -106,7 +96,7 @@ public class LoginServlet extends HttpServlet {
                 HttpSession session = request.getSession(true);
                 session.setAttribute("authenticated", true);
                 session.setAttribute("user", login.email);
-                session.setAttribute("customerId", customerId);
+                session.setAttribute("customerId", id);
 
                 sendJsonResponse(response, HttpServletResponse.SC_OK, 0, null);
             } else {
