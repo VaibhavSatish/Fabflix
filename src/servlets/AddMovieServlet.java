@@ -3,42 +3,24 @@ package servlets;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonSyntaxException;
-import jakarta.servlet.ServletConfig;
-import jakarta.servlet.ServletException;
+import data_retriever.AddMovieDataRetriever;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
-import javax.naming.InitialContext;
-import javax.naming.NamingException;
-import javax.sql.DataSource;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.Serial;
-import java.sql.CallableStatement;
-import java.sql.Connection;
-import java.sql.Types;
 
 @WebServlet(name = "servlets.AddMovieServlet", urlPatterns = "/api/dashboard/movie")
 public class AddMovieServlet extends HttpServlet {
     @Serial
     private static final long serialVersionUID = 1L;
 
-    private DataSource dataSource;
     private final Gson gson = new Gson();
-
-    @Override
-    public void init(ServletConfig config) throws ServletException {
-        super.init(config);
-        try {
-            dataSource = (DataSource) new InitialContext().lookup("java:comp/env/jdbc/moviedb");
-        } catch (NamingException e) {
-            throw new ServletException("Failed to lookup JDBC DataSource", e);
-        }
-    }
 
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws IOException {
@@ -96,30 +78,13 @@ public class AddMovieServlet extends HttpServlet {
             }
         }
 
-        try (Connection conn = dataSource.getConnection();
-             CallableStatement statement = conn.prepareCall("{CALL add_movie(?, ?, ?, ?, ?, ?, ?)}")) {
-            statement.setString(1, title);
-            statement.setInt(2, year);
-            statement.setString(3, director);
-            statement.setString(4, starName);
-            statement.setString(5, genreName);
-
-            if (rating != null) {
-                statement.setFloat(6, rating);
-            } else {
-                statement.setNull(6, Types.FLOAT);
-            }
-
-            statement.registerOutParameter(7, Types.VARCHAR);
-            statement.execute();
-
-            String message = statement.getString(7);
+        try {
+            String message = AddMovieDataRetriever.addMovie(title, year, director, starName, genreName, rating);
             int code = (message != null && message.startsWith("Movie added")) ? 0 : 1;
             sendJson(response, HttpServletResponse.SC_OK, code, message);
         } catch (Exception e) {
             getServletContext().log("Add movie error", e);
-            sendJson(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, -1,
-                    "Failed to add movie. Make sure stored-procedure.sql has been run on moviedb.");
+            sendJson(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, -1, "Failed to add movie.");
         }
     }
 
