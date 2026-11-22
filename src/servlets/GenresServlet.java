@@ -2,6 +2,7 @@ package servlets;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import data_retriever.GenresDataRetriever;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -9,54 +10,45 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
 import java.io.PrintWriter;
-import data_retriever.GenresDataRetriever;
-import java.util.ArrayList;
+import java.io.Serial;
+import java.util.List;
 
-
-// Declaring a WebServlet called MovieServlet, which maps to url "/api/movies"
 @WebServlet(name = "servlets.GenresServlet", urlPatterns = "/api/genres")
 public class GenresServlet extends HttpServlet {
+    @Serial
     private static final long serialVersionUID = 1L;
 
-
-    /**
-     * @see HttpServlet#doGet(HttpServletRequest request, HttpServletResponse response)
-     */
+    @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
 
-        response.setContentType("application/json"); // Response mime type
+        try (PrintWriter out = response.getWriter()) {
+            try {
+                List<String> genres = GenresDataRetriever.RetrieveGenreData();
+                JsonArray jsonArray = new JsonArray();
 
-        // Output stream to STDOUT
-        PrintWriter out = response.getWriter();
-        try {
-            ArrayList<String> genres = GenresDataRetriever.RetrieveGenreData();
-            JsonArray jsonArray = new JsonArray();
-            for (String genre : genres) {
-                if (genre != null) {
-                    jsonArray.add(genre);
+                if (genres != null) {
+                    for (String genre : genres) {
+                        if (genre != null) {
+                            jsonArray.add(genre);
+                        }
+                    }
                 }
+
+                request.getServletContext().log("Getting " + jsonArray.size() + " genre results");
+
+                response.setStatus(HttpServletResponse.SC_OK);
+                out.write(jsonArray.toString());
+
+            } catch (Exception e) {
+                request.getServletContext().log("Error retrieving genres", e);
+
+                response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                JsonObject jsonObject = new JsonObject();
+                jsonObject.addProperty("errorMessage", e.getMessage());
+                out.write(jsonObject.toString());
             }
-
-
-            // Log to localhost log
-            request.getServletContext().log("getting " + jsonArray.size() + " results");
-
-            // Write JSON string to output
-            out.write(jsonArray.toString());
-            // Set response status to 200 (OK)
-            response.setStatus(200);
-        }catch (Exception e) {
-
-            // Write error message JSON object to output
-            JsonObject jsonObject = new JsonObject();
-            jsonObject.addProperty("errorMessage", e.getMessage());
-            out.write(jsonObject.toString());
-
-            // Set response status to 500 (Internal Server Error)
-            response.setStatus(500);
-
-        }finally{
-            out.close();
         }
     }
 }
