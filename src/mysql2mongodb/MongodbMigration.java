@@ -47,27 +47,32 @@ public class MongodbMigration {
             MongoDatabase db = client.getDatabase(MigrationUtils.MONGO_DB);
 
 
-            System.out.println("[1/4] movies");
+            System.out.println("[1/5] movies");
             int movies = MigrateMovies.migrateMovies(mysql, db);
             MigrateMovies.createMovieIndex(db.getCollection(MigrateMovies.COLLECTION_NAME));
             System.out.printf("  %d documents inserted.%n%n", movies);
 
-            System.out.println("[2/4] users");
+            System.out.println("[2/5] users");
             int users = MigrateUsers.migrateUsers(mysql, db);
             MigrateUsers.createUserIndex(db.getCollection(MigrateUsers.COLLECTION_NAME));
             System.out.printf("  %d documents inserted.%n%n", users);
 
-            System.out.println("[3/4] unlinked credit cards");
-            int unlinked_credit_cards = MigrateUnlinkedCreditCards.migrateUnlinkedCreditCards(mysql, db);
-            MigrateUnlinkedCreditCards.createUnlinkedCreditCardIndex(
-                    db.getCollection(MigrateUnlinkedCreditCards.COLLECTION_NAME)
+            System.out.println("[3/5] unlinked credit cards");
+            int credit_cards = MigrateCreditCards.migrateCreditCards(mysql, db);
+            MigrateCreditCards.createCreditCardIndex(
+                    db.getCollection(MigrateCreditCards.COLLECTION_NAME)
             );
-            System.out.printf("  %d documents inserted.%n%n", unlinked_credit_cards);
+            System.out.printf("  %d documents inserted.%n%n", credit_cards);
 
-            System.out.println("[4/4] employees");
+            System.out.println("[4/5] employees");
             int employees = MigrateEmployees.migrateEmployees(mysql, db);
             MigrateEmployees.createEmployeeIndex(db.getCollection(MigrateEmployees.COLLECTION_NAME));
             System.out.printf(" %d documents inserted.%n%n", employees);
+
+            System.out.println("[5/5] stars");
+            int stars = MigrateStars.migrateStars(mysql, db);
+            MigrateStars.createStarIndex(db.getCollection(MigrateStars.COLLECTION_NAME));
+            System.out.printf("  %d documents inserted.%n%n", stars);
         }
 
         System.out.printf("Migration complete in %d ms.%n", System.currentTimeMillis() - start);
