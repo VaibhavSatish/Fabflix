@@ -1,3 +1,5 @@
+package servlets;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import jakarta.servlet.ServletConfig;
@@ -18,7 +20,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 
-@WebServlet(name = "MetadataServlet", urlPatterns = "/api/dashboard/metadata")
+@WebServlet(name = "servlets.MetadataServlet", urlPatterns = "/api/dashboard/metadata")
 public class MetadataServlet extends HttpServlet {
     @Serial
     private static final long serialVersionUID = 1L;

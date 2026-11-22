@@ -1,11 +1,8 @@
-import com.google.gson.Gson;
-import com.google.gson.JsonSyntaxException;
-import com.google.gson.JsonObject;
-import org.jasypt.util.password.PasswordEncryptor;
-import org.jasypt.util.password.StrongPasswordEncryptor;
+package servlets;
 
-import javax.naming.InitialContext;
-import javax.naming.NamingException;
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonSyntaxException;
 import jakarta.servlet.ServletConfig;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -13,6 +10,13 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import org.jasypt.util.password.PasswordEncryptor;
+import org.jasypt.util.password.StrongPasswordEncryptor;
+import recaptcha.RecaptchaVerifyUtils;
+import utils.LoginPayload;
+
+import javax.naming.InitialContext;
+import javax.naming.NamingException;
 import javax.sql.DataSource;
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -22,8 +26,8 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 
-@WebServlet(name = "LoginServlet", urlPatterns = "/api/login")
-public class LoginServlet extends HttpServlet {
+@WebServlet(name = "servlets.EmployeeLoginServlet", urlPatterns = "/api/employee-login")
+public class EmployeeLoginServlet extends HttpServlet {
     @Serial
     private static final long serialVersionUID = 1L;
 
@@ -46,7 +50,7 @@ public class LoginServlet extends HttpServlet {
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws IOException {
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
-        PrintWriter out = response.getWriter();
+
         LoginPayload login;
         try (BufferedReader reader = request.getReader()) {
             login = gson.fromJson(reader, LoginPayload.class);
@@ -58,21 +62,21 @@ public class LoginServlet extends HttpServlet {
             sendJsonResponse(response, HttpServletResponse.SC_OK, -1, "Malformed JSON.");
             return;
         }
+
+        // Check reCAPTCHA status safely using our unified response helper
         if (!RecaptchaVerifyUtils.verify(login.recaptcha)) {
-            JsonObject jsonObject = new JsonObject();
-            jsonObject.addProperty("code", -2);
-            out.write(jsonObject.toString());
+            sendJsonResponse(response, HttpServletResponse.SC_OK, -2, "Recaptcha failed!");
             return;
         }
 
         String query = """
-            SELECT id, password 
-            FROM customers 
+            SELECT password, fullname
+            FROM employees
             WHERE email = ?
             """;
 
         int statusCode = 1; // 1 means login failure by default
-        Integer customerId = null;
+        String employee_name = null;
 
         try (Connection conn = dataSource.getConnection();
              PreparedStatement statement = conn.prepareStatement(query)) {
@@ -81,12 +85,12 @@ public class LoginServlet extends HttpServlet {
 
             try (ResultSet rs = statement.executeQuery()) {
                 if (rs.next()) {
-                    int dbId = rs.getInt("id");
+                    String dbId = rs.getString("fullname");
                     String storedHash = rs.getString("password");
 
                     if (passwordEncryptor.checkPassword(login.password, storedHash)) {
                         statusCode = 0; // Success
-                        customerId = dbId;
+                        employee_name = dbId;
                     }
                 }
             }
@@ -100,8 +104,9 @@ public class LoginServlet extends HttpServlet {
 
                 HttpSession session = request.getSession(true);
                 session.setAttribute("authenticated", true);
+                session.setAttribute("employee", true);
                 session.setAttribute("user", login.email);
-                session.setAttribute("customerId", customerId);
+                session.setAttribute("employee_name", employee_name);
 
                 sendJsonResponse(response, HttpServletResponse.SC_OK, 0, null);
             } else {
@@ -122,8 +127,10 @@ public class LoginServlet extends HttpServlet {
             jsonObject.addProperty("errorMessage", errorMessage);
         }
 
+        // Single location where response writer is opened, flushed, and closed safely
         try (PrintWriter out = response.getWriter()) {
             out.write(jsonObject.toString());
+            out.flush();
         }
     }
 }

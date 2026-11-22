@@ -1,3 +1,5 @@
+package servlets;
+
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonSyntaxException;
@@ -20,7 +22,7 @@ import java.sql.CallableStatement;
 import java.sql.Connection;
 import java.sql.Types;
 
-@WebServlet(name = "AddMovieServlet", urlPatterns = "/api/dashboard/movie")
+@WebServlet(name = "servlets.AddMovieServlet", urlPatterns = "/api/dashboard/movie")
 public class AddMovieServlet extends HttpServlet {
     @Serial
     private static final long serialVersionUID = 1L;

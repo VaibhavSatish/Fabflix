@@ -1,3 +1,5 @@
+package servlets;
+
 import com.google.gson.JsonObject;
 
 import javax.naming.InitialContext;
@@ -19,7 +21,7 @@ import java.text.SimpleDateFormat;
 import java.util.Map;
 
 // Declaring WebServlet mapped to "/api/order"
-@WebServlet(name = "OrderServlet", urlPatterns = "/api/order")
+@WebServlet(name = "servlets.OrderServlet", urlPatterns = "/api/order")
 public class OrderServlet extends HttpServlet {
     private static final long serialVersionUID = 2L;
 

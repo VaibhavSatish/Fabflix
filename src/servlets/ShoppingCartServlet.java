@@ -1,10 +1,7 @@
-// This annotation maps this Java Servlet Class to a URL
+package servlets;// This annotation maps this Java Servlet Class to a URL
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
-import javax.naming.InitialContext;
-import javax.naming.NamingException;
-import jakarta.servlet.ServletConfig;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -16,7 +13,7 @@ import java.io.PrintWriter;
 import java.util.HashMap;
 import java.util.Map;
 
-@WebServlet(name = "ShoppingCartServlet", urlPatterns = "/api/cart")
+@WebServlet(name = "servlets.ShoppingCartServlet", urlPatterns = "/api/cart")
 
 public class ShoppingCartServlet extends HttpServlet {
     public void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {

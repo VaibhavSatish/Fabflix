@@ -1,3 +1,5 @@
+package filters;
+
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.FilterConfig;
@@ -14,9 +16,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Servlet Filter implementation class LoginFilter
+ * Servlet Filter implementation class filters.LoginFilter
  */
-@WebFilter(filterName = "LoginFilter", urlPatterns = "/*")
+@WebFilter(filterName = "filters.LoginFilter", urlPatterns = "/*")
 public class LoginFilter implements Filter {
     private final List<String> allowedURIs = new ArrayList<>();
 

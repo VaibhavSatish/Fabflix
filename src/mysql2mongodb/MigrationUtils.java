@@ -1,4 +1,4 @@
-package mongodb;
+package mysql2mongodb;
 
 import com.mongodb.client.MongoCollection;
 import org.bson.Document;

@@ -1,3 +1,5 @@
+package utils;
+
 import jakarta.servlet.http.HttpSession;
 
 public class SessionAttribute<T> {
@@ -9,7 +11,7 @@ public class SessionAttribute<T> {
         this.name = name;
     }
 
-    T get(HttpSession session) {
+    public T get(HttpSession session) {
         return clazz.cast(session.getAttribute(name));
     }
 }

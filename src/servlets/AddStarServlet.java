@@ -1,3 +1,5 @@
+package servlets;
+
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonSyntaxException;
@@ -21,7 +23,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Types;
 
-@WebServlet(name = "AddStarServlet", urlPatterns = "/api/dashboard/star")
+@WebServlet(name = "servlets.AddStarServlet", urlPatterns = "/api/dashboard/star")
 public class AddStarServlet extends HttpServlet {
     @Serial
     private static final long serialVersionUID = 1L;

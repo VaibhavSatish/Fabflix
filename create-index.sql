@@ -12,15 +12,15 @@ USE moviedb;
 -- movies table
 -- ============================================================
 
--- MoviesServlet: WHERE m.title LIKE '?%' (prefix search / browse)
+-- servlets.MoviesServlet: WHERE m.title LIKE '?%' (prefix search / browse)
 -- Also benefits ORDER BY m.title and stored-procedure duplicate check
 CREATE INDEX idx_movies_title ON movies (title);
 
--- MoviesServlet: WHERE m.year = ?
--- Also benefits ORDER BY m.year (SingleStarServlet GROUP_CONCAT ordering)
+-- servlets.MoviesServlet: WHERE m.year = ?
+-- Also benefits ORDER BY m.year (servlets.SingleStarServlet GROUP_CONCAT ordering)
 CREATE INDEX idx_movies_year ON movies (year);
 
--- MoviesServlet: WHERE m.director LIKE '%?%'
+-- servlets.MoviesServlet: WHERE m.director LIKE '%?%'
 -- Full-text index to accelerate substring searches on director
 CREATE FULLTEXT INDEX idx_movies_director_ft ON movies (director);
 
@@ -33,7 +33,7 @@ CREATE INDEX idx_movies_title_year_director ON movies (title, year, director);
 -- stars table
 -- ============================================================
 
--- MoviesServlet: WHERE s.name LIKE '%?%' (star name search)
+-- servlets.MoviesServlet: WHERE s.name LIKE '%?%' (star name search)
 -- Stored procedure: WHERE name = ? (star lookup)
 -- Also benefits ORDER BY s.name in star-ranking subqueries
 CREATE INDEX idx_stars_name ON stars (name);
@@ -44,7 +44,7 @@ CREATE INDEX idx_stars_name ON stars (name);
 -- ============================================================
 -- PK is (star_id, movie_id) — covers lookups by star_id first.
 --
--- MoviesServlet / SingleMovieServlet: JOIN ON sim.movie_id = m.id
+-- servlets.MoviesServlet / servlets.SingleMovieServlet: JOIN ON sim.movie_id = m.id
 -- This is the most critical missing index — every movie listing
 -- query joins on movie_id, but the composite PK starts with star_id
 -- so MySQL cannot use it for movie_id lookups.
@@ -59,7 +59,7 @@ CREATE INDEX idx_sim_movie_id ON stars_in_movies (movie_id);
 -- ============================================================
 -- PK is (genre_id, movie_id) — covers lookups by genre_id first.
 --
--- MoviesServlet / SingleMovieServlet: JOIN ON gim.movie_id = m.id
+-- servlets.MoviesServlet / servlets.SingleMovieServlet: JOIN ON gim.movie_id = m.id
 -- Same pattern as stars_in_movies — the reverse-direction join on
 -- movie_id is not covered by the composite PK.
 CREATE INDEX idx_gim_movie_id ON genres_in_movies (movie_id);
@@ -69,8 +69,8 @@ CREATE INDEX idx_gim_movie_id ON genres_in_movies (movie_id);
 -- genres table
 -- ============================================================
 
--- GenresServlet: ORDER BY name ASC
--- MoviesServlet: WHERE g.name = ? (genre browse)
+-- servlets.GenresServlet: ORDER BY name ASC
+-- servlets.MoviesServlet: WHERE g.name = ? (genre browse)
 -- Stored procedure: WHERE name = ? (genre lookup)
 CREATE INDEX idx_genres_name ON genres (name);
 
@@ -80,7 +80,7 @@ CREATE INDEX idx_genres_name ON genres (name);
 -- ============================================================
 -- PK is (movie_id), which covers the JOIN ON r.movie_id = m.id.
 --
--- MoviesServlet: ORDER BY r.rating ASC/DESC
+-- servlets.MoviesServlet: ORDER BY r.rating ASC/DESC
 -- A standalone index on rating helps when rating is the primary sort key.
 CREATE INDEX idx_ratings_rating ON ratings (rating);
 
@@ -89,15 +89,15 @@ CREATE INDEX idx_ratings_rating ON ratings (rating);
 -- customers table
 -- ============================================================
 
--- LoginServlet / OrderServlet: WHERE email = ?
+-- servlets.LoginServlet / servlets.OrderServlet: WHERE email = ?
 -- email is not the PK (id is AUTO_INCREMENT), so this needs an index.
 CREATE UNIQUE INDEX idx_customers_email ON customers (email);
 
--- OrderServlet: WHERE credit_card_id = ? OR (first_name = ? AND last_name = ?)
+-- servlets.OrderServlet: WHERE credit_card_id = ? OR (first_name = ? AND last_name = ?)
 -- credit_card_id lookups for order placement
 CREATE INDEX idx_customers_credit_card_id ON customers (credit_card_id);
 
--- OrderServlet: OR (first_name = ? AND last_name = ?) — customer lookup fallback
+-- servlets.OrderServlet: OR (first_name = ? AND last_name = ?) — customer lookup fallback
 CREATE INDEX idx_customers_name ON customers (last_name, first_name);
 
 
@@ -116,7 +116,7 @@ CREATE INDEX idx_sales_sale_date ON sales (sale_date);
 -- ============================================================
 -- credit_cards table
 -- ============================================================
--- PK is (id). PaymentServlet also filters on first_name, last_name,
+-- PK is (id). servlets.PaymentServlet also filters on first_name, last_name,
 -- expiration alongside id, but since id is the PK the additional
 -- columns just filter a single-row result — a composite index
 -- would not improve performance. No extra index needed.
@@ -125,5 +125,5 @@ CREATE INDEX idx_sales_sale_date ON sales (sale_date);
 -- ============================================================
 -- employees table
 -- ============================================================
--- PK is (email). EmployeeLoginServlet uses WHERE email = ?.
+-- PK is (email). servlets.EmployeeLoginServlet uses WHERE email = ?.
 -- Already fully covered by the PK. No extra index needed.
