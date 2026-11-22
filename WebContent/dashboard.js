@@ -13,25 +13,25 @@ function handleMovieResult(resultData) {
     setResponse("#movieResponse", resultData["message"], resultData["code"] === 0);
 }
 
-function renderMetadata(resultData) {
-    const container = jQuery("#metadataContainer");
-    container.empty();
-    const tables = resultData["tables"] || [];
-    if (tables.length === 0) {
-        container.text("No tables found.");
-        return;
-    }
+// function renderMetadata(resultData) {
+//     const container = jQuery("#metadataContainer");
+//     container.empty();
+//     const tables = resultData["tables"] || [];
+//     if (tables.length === 0) {
+//         container.text("No tables found.");
+//         return;
+//     }
 
-    tables.forEach((table) => {
-        let html = "<h3 class='h5 mt-3'>" + table["name"] + "</h3>";
-        html += "<table class='table table-sm table-striped'><thead><tr><th>Attribute</th><th>Type</th></tr></thead><tbody>";
-        (table["columns"] || []).forEach((column) => {
-            html += "<tr><td>" + column["name"] + "</td><td>" + column["type"] + "</td></tr>";
-        });
-        html += "</tbody></table>";
-        container.append(html);
-    });
-}
+//     tables.forEach((table) => {
+//         let html = "<h3 class='h5 mt-3'>" + table["name"] + "</h3>";
+//         html += "<table class='table table-sm table-striped'><thead><tr><th>Attribute</th><th>Type</th></tr></thead><tbody>";
+//         (table["columns"] || []).forEach((column) => {
+//             html += "<tr><td>" + column["name"] + "</td><td>" + column["type"] + "</td></tr>";
+//         });
+//         html += "</tbody></table>";
+//         container.append(html);
+//     });
+// }
 
 jQuery("#addStarForm").submit(function (event) {
     event.preventDefault();
@@ -77,10 +77,10 @@ jQuery("#addMovieForm").submit(function (event) {
     });
 });
 
-jQuery.ajax({
-    type: "GET",
-    url: "api/dashboard/metadata",
-    dataType: "json",
-    success: renderMetadata,
-    error: () => jQuery("#metadataError").text("Failed to load metadata.")
-});
+// jQuery.ajax({
+//     type: "GET",
+//     url: "api/dashboard/metadata",
+//     dataType: "json",
+//     success: renderMetadata,
+//     error: () => jQuery("#metadataError").text("Failed to load metadata.")
+// });
