@@ -171,7 +171,8 @@ public class MoviesDataRetriever {
 
     /**
      * Builds a MongoDB sort document from user-supplied parameters.
-     * Default: rating DESC, title ASC.
+     * Default: rating DESC, title ASC, _id ASC.
+     * Always appends _id as a unique tie-breaker to prevent pagination duplicates.
      */
     private static Document buildSortDocument(
             String firstSort, String firstOrder,
@@ -180,7 +181,7 @@ public class MoviesDataRetriever {
         boolean hasFirst = isNonEmpty(firstSort) && isNonEmpty(firstOrder);
 
         if (!hasFirst) {
-            return new Document("rating", -1).append("title", 1);
+            return new Document("rating", -1).append("title", 1).append("_id", 1);
         }
 
         String col1 = "rating".equalsIgnoreCase(firstSort) ? "rating" : "title";
@@ -188,7 +189,9 @@ public class MoviesDataRetriever {
 
         boolean hasSecond = isNonEmpty(secondSort) && isNonEmpty(secondOrder);
         if (!hasSecond) {
-            return new Document(col1, dir1);
+            String col2 = col1.equals("title") ? "rating" : "title";
+            int dir2 = col2.equals("rating") ? -1 : 1;
+            return new Document(col1, dir1).append(col2, dir2).append("_id", 1);
         }
 
         String col2 = "title".equalsIgnoreCase(secondSort) ? "title" : "rating";
@@ -200,6 +203,6 @@ public class MoviesDataRetriever {
             dir2 = col2.equals("rating") ? -1 : 1;
         }
 
-        return new Document(col1, dir1).append(col2, dir2);
+        return new Document(col1, dir1).append(col2, dir2).append("_id", 1);
     }
 }

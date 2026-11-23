@@ -12,6 +12,7 @@
     <meta charset="utf-8">
     <meta name="viewport"
           content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta name="referrer" content="no-referrer">
 
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
@@ -65,14 +66,18 @@
     <div class="row g-4 mb-4">
         <!-- Movie Poster Column -->
         <div class="col-md-4 col-lg-3">
-            <div class="card shadow-sm border-0 h-100">
-                <div id="movie_poster_wrapper" class="position-relative overflow-hidden rounded-top bg-dark text-center" style="min-height: 340px; display: flex; align-items: center; justify-content: center;">
-                    <img id="movie_poster" src="" alt="Movie Poster" class="img-fluid rounded-top" style="max-height: 400px; width: 100%; object-fit: cover; display: none;">
-                    <div id="movie_poster_placeholder" class="py-5 text-white d-flex flex-column align-items-center justify-content-center w-100">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="currentColor" class="bi bi-film mb-2 text-secondary" viewBox="0 0 16 16">
-                            <path d="M0 1a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1zm4 0v6h8V1zm8 8H4v6h8zM1 1v2h2V1zm2 3H1v2h2zm-2 3v2h2V7zm2 3H1v2h2zm-2 3v2h2v-2zM15 1h-2v2h2zm-2 3v2h2V4zm2 3h-2v2h2zm-2 3v2h2v-2zm2 3h-2v2h2z"/>
-                        </svg>
-                        <span id="poster_placeholder_text" class="small text-secondary px-2">Loading movie cover...</span>
+            <div class="card shadow-sm border-0 h-100 overflow-hidden">
+                <div id="movie_poster_wrapper" class="position-relative overflow-hidden bg-dark text-center" style="min-height: 380px; height: 100%;">
+                    <img id="movie_poster" src="https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=600&q=80" alt="Movie Poster" class="img-fluid" referrerpolicy="no-referrer" style="height: 100%; width: 100%; min-height: 380px; object-fit: cover;">
+                    <div id="poster_overlay" class="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column justify-content-between p-3 text-start"
+                         style="background: linear-gradient(180deg, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.1) 40%, rgba(0,0,0,0.85) 100%); pointer-events: none; display: none;">
+                        <div>
+                            <span id="poster_genre_badge" class="badge bg-danger text-uppercase fw-bold shadow-sm" style="font-size: 0.75rem; letter-spacing: 1px;"></span>
+                        </div>
+                        <div>
+                            <h5 id="poster_overlay_title" class="fw-bold text-white mb-1" style="text-shadow: 0 2px 4px rgba(0,0,0,0.9);"></h5>
+                            <small id="poster_overlay_year" class="text-white-50"></small>
+                        </div>
                     </div>
                 </div>
                 <div class="card-body p-2 bg-light text-center border-top">
@@ -106,19 +111,6 @@
                 <div class="card-footer bg-white border-top-0 d-flex justify-content-end py-3">
                     <a href="cart.html" class="btn btn-success">Proceed to Checkout &rarr;</a>
                 </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Featured Cast & Actors Section with Photos -->
-    <div class="card shadow-sm border-0 mb-5">
-        <div class="card-header bg-primary-subtle fw-bold d-flex justify-content-between align-items-center">
-            <span>Featured Cast &amp; Actors</span>
-            <small class="text-muted fw-normal">Images via Wikimedia</small>
-        </div>
-        <div class="card-body">
-            <div id="cast_cards_container" class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-6 g-3">
-                <!-- Dynamically populated star headshot cards -->
             </div>
         </div>
     </div>

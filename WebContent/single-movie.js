@@ -19,104 +19,168 @@ function getParameterByName(target) {
     return decodeURIComponent(results[2].replace(/\+/g, " "));
 }
 
+// Genre fallback image map with high-resolution cinematic photography
+const GENRE_PLACEHOLDER_IMAGES = {
+    "Action": "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=600&q=80",
+    "Adventure": "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=600&q=80",
+    "Animation": "https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=600&q=80",
+    "Comedy": "https://images.unsplash.com/photo-1514306191717-452ec28c7814?auto=format&fit=crop&w=600&q=80",
+    "Crime": "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=600&q=80",
+    "Documentary": "https://images.unsplash.com/photo-1534177616072-ef7dc120449d?auto=format&fit=crop&w=600&q=80",
+    "Drama": "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=600&q=80",
+    "Family": "https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=600&q=80",
+    "Fantasy": "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80",
+    "History": "https://images.unsplash.com/photo-1461360370896-922624d12aa1?auto=format&fit=crop&w=600&q=80",
+    "Horror": "https://images.unsplash.com/photo-1509248961158-e54f6934749c?auto=format&fit=crop&w=600&q=80",
+    "Music": "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=600&q=80",
+    "Musical": "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=600&q=80",
+    "Mystery": "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=600&q=80",
+    "Romance": "https://images.unsplash.com/photo-1518199266791-5375a83190b7?auto=format&fit=crop&w=600&q=80",
+    "Sci-Fi": "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80",
+    "Thriller": "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=600&q=80",
+    "War": "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=600&q=80",
+    "Western": "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=600&q=80"
+};
+
+const DEFAULT_POSTER_IMAGE = "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=600&q=80";
+
+function getGenrePlaceholder(genres) {
+    if (genres) {
+        let list = Array.isArray(genres) ? genres : genres.split(', ');
+        for (let g of list) {
+            let trimmed = g.trim();
+            if (GENRE_PLACEHOLDER_IMAGES[trimmed]) {
+                return GENRE_PLACEHOLDER_IMAGES[trimmed];
+            }
+        }
+    }
+    return DEFAULT_POSTER_IMAGE;
+}
+
+const OMDB_API_KEYS = ["trilogy", "b77d611b", "7c4b4d8d"];
+
 /**
- * Queries Wikipedia REST API summary endpoint for an image thumbnail.
- * @param {string} query
+ * Multi-tier poster search: OMDb (by IMDb ID & title), IMDb Suggestion API, and MediaWiki Search.
+ * @param {string} movieId
+ * @param {string} title
+ * @param {string|number} year
  * @returns {Promise<string|null>} image URL if found, or null
  */
-async function fetchWikipediaImage(query) {
-    if (!query || !query.trim()) return null;
-    try {
-        let endpoint = "https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(query.trim());
-        let resp = await fetch(endpoint, {
-            headers: {
-                "Accept": "application/json"
+async function fetchMoviePoster(movieId, title, year) {
+    if (!title || !title.trim()) return null;
+    let cleanTitle = title.trim();
+
+    // 1. Try OMDb API with movie ID (tt...) if it's an IMDb id
+    if (movieId && movieId.startsWith("tt")) {
+        for (let key of OMDB_API_KEYS) {
+            try {
+                let resp = await fetch(`https://www.omdbapi.com/?i=${encodeURIComponent(movieId)}&apikey=${key}`);
+                if (resp.ok) {
+                    let data = await resp.json();
+                    if (data && data.Response === "True" && data.Poster && data.Poster !== "N/A") {
+                        return data.Poster;
+                    }
+                }
+            } catch (e) {
+                console.debug("OMDb id lookup error:", e);
             }
-        });
-        if (resp.ok) {
-            let data = await resp.json();
-            if (data && data.thumbnail && data.thumbnail.source) {
-                return data.thumbnail.source;
+        }
+    }
+
+    // 2. Try IMDb Suggestion API (Amazon/IMDb CDN)
+    try {
+        let clean = cleanTitle.toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, "_");
+        if (clean && clean.length > 0) {
+            let firstChar = clean[0];
+            let urls = [
+                `https://v3.sg.media-imdb.com/suggestion/titles/${firstChar}/${encodeURIComponent(clean)}.json`,
+                `https://v3.sg.media-imdb.com/suggestion/x/${encodeURIComponent(clean)}.json`
+            ];
+            for (let url of urls) {
+                try {
+                    let resp = await fetch(url);
+                    if (resp.ok) {
+                        let data = await resp.json();
+                        if (data && data.d && data.d.length > 0) {
+                            for (let item of data.d) {
+                                if (item.i && item.i.imageUrl) {
+                                    return item.i.imageUrl;
+                                }
+                            }
+                        }
+                    }
+                } catch (e) {}
             }
         }
     } catch (e) {
-        console.debug("Failed to fetch image from Wikipedia for:", query, e);
+        console.debug("IMDb suggestion lookup error:", e);
     }
+
+    // 3. Try OMDb API by title & year
+    for (let key of OMDB_API_KEYS) {
+        try {
+            let queryUrl = `https://www.omdbapi.com/?t=${encodeURIComponent(cleanTitle)}${year ? '&y=' + year : ''}&apikey=${key}`;
+            let resp = await fetch(queryUrl);
+            if (resp.ok) {
+                let data = await resp.json();
+                if (data && data.Response === "True" && data.Poster && data.Poster !== "N/A") {
+                    return data.Poster;
+                }
+            }
+        } catch (e) {
+            console.debug("OMDb title lookup error:", e);
+        }
+    }
+
+    // 4. Try MediaWiki Action Search API (CORS-enabled via origin=*)
+    try {
+        let searchEndpoint = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(cleanTitle + " film")}&gsrlimit=1&prop=pageimages&format=json&pithumbsize=600&origin=*`;
+        let resp = await fetch(searchEndpoint);
+        if (resp.ok) {
+            let data = await resp.json();
+            let pages = data.query && data.query.pages;
+            if (pages) {
+                for (let pageId in pages) {
+                    if (pages[pageId].thumbnail && pages[pageId].thumbnail.source) {
+                        return pages[pageId].thumbnail.source;
+                    }
+                }
+            }
+        }
+    } catch (e) {
+        console.debug("MediaWiki search error:", e);
+    }
+
     return null;
 }
 
 /**
- * Loads movie cover image asynchronously with fallback queries and graceful placeholder.
+ * Loads movie cover image asynchronously with genre-based placeholder.
+ * @param {string} movieId
  * @param {string} title
  * @param {string|number} year
+ * @param {string} genres
  */
-async function loadMoviePoster(title, year) {
+async function loadMoviePoster(movieId, title, year, genres) {
     let posterImg = document.getElementById("movie_poster");
-    let placeholder = document.getElementById("movie_poster_placeholder");
-    let placeholderText = document.getElementById("poster_placeholder_text");
     let caption = document.getElementById("poster_caption");
 
     if (caption && title) {
         caption.innerText = title;
     }
 
-    if (!title || !title.trim()) {
-        if (placeholderText) placeholderText.innerText = "No poster available";
-        return;
+    // Set initial genre-based cinema image immediately so no empty or gray icon shows
+    let fallbackImage = getGenrePlaceholder(genres);
+    if (posterImg) {
+        posterImg.src = fallbackImage;
+        posterImg.style.display = "block";
     }
 
-    let cleanTitle = title.trim();
-    let candidates = [
-        cleanTitle,
-        cleanTitle + " (" + year + " film)",
-        cleanTitle + " (film)"
-    ];
+    if (!title || !title.trim()) return;
 
-    let foundUrl = null;
-    for (let candidate of candidates) {
-        foundUrl = await fetchWikipediaImage(candidate);
-        if (foundUrl) break;
-    }
-
+    let foundUrl = await fetchMoviePoster(movieId, title, year);
     if (foundUrl && posterImg) {
-        posterImg.onload = function () {
-            posterImg.style.display = "block";
-            if (placeholder) placeholder.style.display = "none";
-        };
-        posterImg.onerror = function () {
-            posterImg.style.display = "none";
-            if (placeholder) placeholder.style.display = "flex";
-            if (placeholderText) placeholderText.innerText = "No cover image available";
-        };
         posterImg.src = foundUrl;
-    } else {
-        if (placeholderText) placeholderText.innerText = "No cover image available";
-    }
-}
-
-/**
- * Loads actor headshot asynchronously with graceful placeholder.
- * @param {string} actorName
- * @param {string} imgId
- * @param {string} placeholderId
- */
-async function loadActorPhoto(actorName, imgId, placeholderId) {
-    if (!actorName || !actorName.trim()) return;
-
-    let imgEl = document.getElementById(imgId);
-    let placeholderEl = document.getElementById(placeholderId);
-
-    let photoUrl = await fetchWikipediaImage(actorName);
-    if (photoUrl && imgEl) {
-        imgEl.onload = function () {
-            imgEl.style.display = "block";
-            if (placeholderEl) placeholderEl.style.display = "none";
-        };
-        imgEl.onerror = function () {
-            imgEl.style.display = "none";
-            if (placeholderEl) placeholderEl.style.display = "flex";
-        };
-        imgEl.src = photoUrl;
     }
 }
 
@@ -130,14 +194,10 @@ function handleResult(resultData) {
     let movieTableBodyElement = jQuery("#movie_table_body");
     movieTableBodyElement.empty();
 
-    let castCardsContainer = jQuery("#cast_cards_container");
-    castCardsContainer.empty();
-
     if (!resultData || resultData.length === 0) {
         movieTableBodyElement.append('<tr><td colspan="8" class="text-center text-muted">No movie details found.</td></tr>');
-        castCardsContainer.append('<div class="col-12 text-muted">No cast information available.</div>');
-        let placeholderText = document.getElementById("poster_placeholder_text");
-        if (placeholderText) placeholderText.innerText = "Movie not found";
+        let caption = document.getElementById("poster_caption");
+        if (caption) caption.innerText = "Movie not found";
         return;
     }
 
@@ -149,7 +209,7 @@ function handleResult(resultData) {
     }
 
     // Trigger asynchronous poster lookup
-    loadMoviePoster(movie["movie_title"], movie["movie_year"]);
+    loadMoviePoster(Id, movie["movie_title"], movie["movie_year"], movie["genre"]);
 
     // Concatenate the html tags with resultData jsonObject to create table rows
     let rowHTML = "";
@@ -197,44 +257,6 @@ function handleResult(resultData) {
         '</td>';
     rowHTML += "</tr>";
     movieTableBodyElement.append(rowHTML);
-
-    // Populate Cast Cards with headshot images
-    if (name_list.length === 0 || (name_list.length === 1 && !name_list[0])) {
-        castCardsContainer.append('<div class="col-12 text-muted">No cast information available for this movie.</div>');
-    } else {
-        for (let i = 0; i < name_list.length; i++) {
-            let starName = name_list[i];
-            let starId = id_list[i] || "";
-            if (!starName) continue;
-
-            let imgId = "actor_img_" + i;
-            let placeholderId = "actor_placeholder_" + i;
-
-            let cardHTML = `
-                <div class="col">
-                    <div class="card h-100 shadow-sm border-0 text-center">
-                        <div class="bg-secondary-subtle position-relative overflow-hidden rounded-top d-flex align-items-center justify-content-center" style="height: 150px;">
-                            <img id="${imgId}" src="" alt="${starName}" class="img-fluid rounded-top" style="height: 100%; width: 100%; object-fit: cover; display: none;">
-                            <div id="${placeholderId}" class="d-flex flex-column align-items-center justify-content-center text-secondary h-100 w-100">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="currentColor" class="bi bi-person-fill" viewBox="0 0 16 16">
-                                    <path d="M3 14s-1 0-1-1 1-4 6-4 6 3 6 4-1 1-1 1zm5-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6"/>
-                                </svg>
-                            </div>
-                        </div>
-                        <div class="card-body p-2 d-flex flex-column justify-content-center">
-                            <a href="single-star.html?id=${encodeURIComponent(starId)}" class="small fw-bold text-decoration-none text-truncate" title="${starName}">
-                                ${starName}
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            `;
-            castCardsContainer.append(cardHTML);
-
-            // Fetch actor photo asynchronously
-            loadActorPhoto(starName, imgId, placeholderId);
-        }
-    }
 
     // Add to cart button click handler
     jQuery("#add_to_cart_btn").click(function () {
