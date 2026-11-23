@@ -2,36 +2,24 @@ package servlets;// This annotation maps this Java Servlet Class to a URL
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import jakarta.servlet.ServletConfig;
+import data_retriever.SingleStarDataRetriever;
+
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.bson.Document;
 
-import javax.naming.InitialContext;
-import javax.naming.NamingException;
-import javax.sql.DataSource;
+
 import java.io.IOException;
 import java.io.PrintWriter;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
+import java.util.List;
 
 @WebServlet(name = "servlets.SingleStarServlet", urlPatterns = "/api/star")
 public class SingleStarServlet extends HttpServlet {
 
     private static final long serialVersionUID = 2L;
 
-    // Create a dataSource which registered in web.xml
-    private DataSource dataSource;
-
-    public void init(ServletConfig config) {
-        try {
-            dataSource = (DataSource) new InitialContext().lookup("java:comp/env/jdbc/moviedb");
-        } catch (NamingException e) {
-            e.printStackTrace();
-        }
-    }
 
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
 
@@ -45,56 +33,48 @@ public class SingleStarServlet extends HttpServlet {
 
         // Output stream to STDOUT
         PrintWriter out = response.getWriter();
+        String starName = null;
+        Integer birthYear = null;
+        String movieTitles = null;
+        String movieIDs = null;
 
         // Get a connection from dataSource and let resource manager close the connection after usage.
-        try (Connection conn = dataSource.getConnection()) {
-            // Get a connection from dataSource
+        try {
+            Document singleStarDocument = SingleStarDataRetriever.retrieveSingleStarData(id);
+            if (singleStarDocument != null) {
+                List<Document> moviesDocuments = singleStarDocument.getList("movies", Document.class);
+                StringBuilder movieTitleBuilder = new StringBuilder();
+                StringBuilder movieIDsBuilder = new StringBuilder();
+                for (Document movieDocument : moviesDocuments) {
+                    movieTitleBuilder.append(movieDocument.getString("title"));
+                    movieTitleBuilder.append("|");
+                    movieIDsBuilder.append(movieDocument.getString("id"));
+                    movieIDsBuilder.append("|");
+                }
+                movieIDsBuilder.deleteCharAt(-1);
+                movieTitleBuilder.deleteCharAt(-1);
+                movieTitles = movieTitleBuilder.toString();
+                movieIDs = movieIDsBuilder.toString();
+                starName = singleStarDocument.getString("name");
+                birthYear = singleStarDocument.getInteger("birthYear");
 
-            // Construct a query with parameter represented by "?"
-            // Movies are ordered newest first, ties alphabetical (id last so titles and ids always pair up).
-            // Separated by '|' instead of ', ' because some movie titles contain commas.
-            String query = """
-                   SELECT s.name, s.birth_year,
-                          GROUP_CONCAT(m.title ORDER BY m.year DESC, m.title ASC, m.id ASC SEPARATOR '|') AS titles,
-                          GROUP_CONCAT(m.id ORDER BY m.year DESC, m.title ASC, m.id ASC SEPARATOR '|') AS movie_ids
-                   FROM stars s
-                   LEFT JOIN stars_in_movies sm ON s.id = sm.star_id
-                   LEFT JOIN movies m ON m.id = sm.movie_id
-                   WHERE s.id = ?
-                   GROUP BY s.id, s.name, s.birth_year
-                   """;
 
-            // Declare our statement
-            PreparedStatement statement = conn.prepareStatement(query);
+            }
 
-            // Set the parameter represented by "?" in the query to the id we get from url,
-            // num 1 indicates the first "?" in the query
-            statement.setString(1, id);
-
-            // Perform the query
-            ResultSet rs = statement.executeQuery();
 
             JsonArray jsonArray = new JsonArray();
 
-            // Iterate through each row of rs
-            while (rs.next()) {
 
 
-                String starName = rs.getString("name");
-                String birthYear = rs.getString("birth_year");
-                String movieTitles = rs.getString("titles");
-                String movieIDS = rs.getString("movie_ids");
-                // Create a JsonObject based on the data we retrieve from rs
+            // Create a JsonObject based on the data we retrieve from rs
 
-                JsonObject jsonObject = new JsonObject();
-                jsonObject.addProperty("star_name", starName);
-                jsonObject.addProperty("birth_year", birthYear);
-                jsonObject.addProperty("movie_titles", movieTitles);
-                jsonObject.addProperty("movie_ids", movieIDS);
-                jsonArray.add(jsonObject);
-            }
-            rs.close();
-            statement.close();
+            JsonObject jsonObject = new JsonObject();
+            jsonObject.addProperty("star_name", starName);
+            jsonObject.addProperty("birth_year", birthYear);
+            jsonObject.addProperty("movie_titles", movieTitles);
+            jsonObject.addProperty("movie_ids", movieIDs);
+            jsonArray.add(jsonObject);
+
 
             // Write JSON string to output
             out.write(jsonArray.toString());

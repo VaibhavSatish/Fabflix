@@ -53,6 +53,8 @@ public class SingleMovieServlet extends HttpServlet {
                     starIDsBuilder.append(starDocument.getString("_id"));
                     starIDsBuilder.append(", ");
                 }
+                starIDsBuilder.deleteCharAt(-1);
+                starNamesBuilder.deleteCharAt(-1);
                 starNames = starNamesBuilder.toString();
                 starIDs = starIDsBuilder.toString();
                 movieTitle = singleMovieDocument.getString("title");

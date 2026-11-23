@@ -1,6 +1,6 @@
 ## MongoDB Schemas
 
-### Movies Collection (already implemented)
+### Movies Collection 
 ```json
 {
     "_id": "AAd10",
@@ -19,7 +19,7 @@
 ```
 
 
-### User Collection (to be implemented)
+### User Collection
 
 ```json
 {
@@ -49,7 +49,7 @@
 }
 ```
 
-### Unlinked Credit Cards Collection (to be implemented)
+### Unlinked Credit Cards Collection 
 ```json
 {
   "_id": "755010",
@@ -59,12 +59,25 @@
 }
 ```
 
-### Employee Collection (to be implemented)
+### Employee Collection
 ```json
 {
   "_id": "email (string)",
   "password": "string",
   "fullname": "string"
+}
+```
+
+### Stars Collection
+```json
+ {
+    "_id": "nm0000099",
+    "name": "Patricia Arquette",
+    "birthYear": 1968,
+    "movies": [
+      { "id": "tt0318049", "title": "Searching for Debra Winger" },
+      { "id": "tt0286493", "title": "The Badge" }
+    ]
 }
 ```
 
