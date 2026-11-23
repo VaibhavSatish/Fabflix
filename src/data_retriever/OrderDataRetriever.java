@@ -151,26 +151,22 @@ public class OrderDataRetriever {
                                         String cardNumber,
                                         String firstName,
                                         String lastName) {
-        // Priority 1: session already knows the _id
         if (customerId != null) {
             Document doc = users.find(Filters.eq("_id", customerId)).first();
             if (doc != null) return doc;
         }
 
-        // Priority 2: match by email
         if (userEmail != null && !userEmail.trim().isEmpty()) {
             Document doc = users.find(Filters.eq("email", userEmail.trim())).first();
             if (doc != null) return doc;
         }
 
-        // Priority 3: match by embedded credit card id
         if (cardNumber != null && !cardNumber.trim().isEmpty()) {
             Document doc = users.find(
                     Filters.eq("credit_cards.credit_card_id", cardNumber.trim())).first();
             if (doc != null) return doc;
         }
 
-        // Priority 4: match by cardholder name
         if (firstName != null && lastName != null) {
             Document doc = users.find(Filters.and(
                     Filters.eq("first_name", firstName.trim()),
@@ -257,11 +253,10 @@ public class OrderDataRetriever {
      */
     private static Document resolveMovie(MongoCollection<Document> movies,
                                          String itemKey) {
-        // Try as _id
+
         Document doc = movies.find(Filters.eq("_id", itemKey)).first();
         if (doc != null) return doc;
 
-        // Fall back: match by title
         return movies.find(Filters.eq("title", itemKey)).first();
     }
 

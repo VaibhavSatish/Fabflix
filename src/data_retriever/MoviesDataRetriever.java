@@ -75,9 +75,7 @@ public class MoviesDataRetriever {
             MongoDatabase db = client.getDatabase(DatabaseUtils.DB_NAME);
             MongoCollection<Document> movies = db.getCollection(MOVIES_COLLECTION);
 
-            // ----------------------------------------------------------------
-            // 1.  Build the $match stage
-            // ----------------------------------------------------------------
+
             List<Bson> matchConditions = new ArrayList<>();
 
             boolean isSearchQuery = isNonEmpty(titleName) || isNonEmpty(year)
@@ -116,11 +114,7 @@ public class MoviesDataRetriever {
                             Pattern.compile("^" + Pattern.quote(prefix), Pattern.CASE_INSENSITIVE)));
                 }
             }
-            // If no filter at all → no match conditions → return all movies
 
-            // ----------------------------------------------------------------
-            // 2.  Live free-text filter (every token must match at least one field)
-            // ----------------------------------------------------------------
             if (isNonEmpty(filter)) {
                 for (String token : filter.trim().split("\\s+")) {
                     Pattern p = Pattern.compile(Pattern.quote(token), Pattern.CASE_INSENSITIVE);
@@ -136,20 +130,10 @@ public class MoviesDataRetriever {
                 }
             }
 
-            // ----------------------------------------------------------------
-            // 3.  Build sort document
-            // ----------------------------------------------------------------
+
             Document sortDoc = buildSortDocument(firstSort, firstOrder, secondSort, secondOrder);
 
-            // ----------------------------------------------------------------
-            // 4.  Aggregation pipeline
-            //     $match → $sort → $skip → $limit
-            //
-            //     We need movie_count per star to rank stars within each movie.
-            //     The stars sub-documents already exist in the movies collection;
-            //     we enrich them with a movie_count via a $lookup on the stars
-            //     collection (which carries a movies[] array we can $size).
-            // ----------------------------------------------------------------
+
             List<Document> pipeline = new ArrayList<>();
 
             if (!matchConditions.isEmpty()) {
@@ -232,10 +216,6 @@ public class MoviesDataRetriever {
      * Falls back to a regex prefix match on the string representation.
      */
     private static Bson buildNumericFilter(String field, String token) {
-        // Use a regex on the string conversion isn't directly possible in a simple
-        // filter, so we do a workaround: try to parse as int/double and do >=/<
-        // comparison, or just use a regex via $where-equivalent with $expr.
-        // Simplest safe approach: convert to string with $toString in $expr.
         return new Document("$expr",
                 new Document("$regexMatch", new Document()
                         .append("input", new Document("$toString",
