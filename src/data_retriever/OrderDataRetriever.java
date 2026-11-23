@@ -10,35 +10,39 @@ import org.bson.Document;
 import org.bson.conversions.Bson;
 import utils.DatabaseUtils;
 
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Handles the order-placement flow entirely in MongoDB:
+ * Handles the order-placement flow in MongoDB:
  *
  * <ol>
- *   <li>Validate the credit card against the user's embedded credit_cards array
- *       (or the unlinked_credit_cards collection).</li>
- *   <li>Resolve the customer's _id by email (or fall back to the card number).</li>
+ *   <li>Resolve the logged-in customer document by customerId or email.</li>
+ *   <li>Validate the credit card against any user's embedded credit_cards array
+ *       or the unlinked_credit_cards collection.</li>
  *   <li>Resolve each cart key (movie id or title) to a movie document.</li>
- *   <li>Insert sale sub-documents into the matching user document.</li>
+ *   <li>Insert sale sub-documents into the logged-in user's sales array.</li>
  * </ol>
  */
 public class OrderDataRetriever {
 
-    private static final String USERS_COLLECTION              = "users";
-    private static final String MOVIES_COLLECTION             = "movies";
-    private static final String UNLINKED_CARDS_COLLECTION     = "unlinked_credit_cards";
+    private static final String USERS_COLLECTION = "users";
+    private static final String MOVIES_COLLECTION = "movies";
+    private static final String UNLINKED_CARDS_COLLECTION = "all_credit_cards";
 
     /**
      * Result object returned to the servlet so it can decide the HTTP response.
      */
     public static class OrderResult {
         public final boolean success;
-        public final String  message;
+        public final String message;
 
         public OrderResult(boolean success, String message) {
             this.success = success;
@@ -47,18 +51,9 @@ public class OrderDataRetriever {
     }
 
     /**
-     * Validates credit card details and, if valid, records the sales against the
-     * user identified by {@code userEmail} (or {@code customerId} when already
-     * resolved by the session).
-     *
-     * @param firstName        cardholder first name from the payment form
-     * @param lastName         cardholder last name from the payment form
-     * @param cardNumber       credit-card id from the payment form
-     * @param expirationDate   expiration date string (any reasonable format)
-     * @param userEmail        email of the logged-in user (from session)
-     * @param customerId       user _id already stored in session (may be null)
-     * @param cart             map of (movieId-or-title → quantity) from session
-     * @return {@link OrderResult} describing whether the order succeeded
+     * Validates credit card details against any account or unlinked card and,
+     * if valid, records the sales against the user identified by {@code userEmail}
+     * (or {@code customerId} when already resolved by the session).
      */
     public static OrderResult placeOrder(
             String firstName,
@@ -78,11 +73,8 @@ public class OrderDataRetriever {
             MongoDatabase db = client.getDatabase(DatabaseUtils.DB_NAME);
             MongoCollection<Document> users = db.getCollection(USERS_COLLECTION);
 
-            // ------------------------------------------------------------------
-            // 1.  Resolve the user document
-            // ------------------------------------------------------------------
-            Document userDoc = resolveUser(users, userEmail, customerId, cardNumber,
-                    firstName, lastName);
+            // 1. Resolve the user document receiving the order
+            Document userDoc = resolveUser(users, userEmail, customerId);
 
             if (userDoc == null) {
                 return new OrderResult(false,
@@ -91,46 +83,41 @@ public class OrderDataRetriever {
 
             Integer resolvedCustomerId = userDoc.getInteger("_id");
 
-            // ------------------------------------------------------------------
-            // 2.  Validate credit card
-            // ------------------------------------------------------------------
-            boolean cardValid = validateCard(db, userDoc, cardNumber, firstName,
-                    lastName, expirationDate);
+            // 2. Validate credit card across any user account or unlinked cards
+            boolean cardValid = validateCard(
+                    db, users, cardNumber, firstName, lastName, expirationDate);
 
             if (!cardValid) {
                 return new OrderResult(false,
                         "Invalid credit card information. Please try again.");
             }
 
-            // ------------------------------------------------------------------
-            // 3.  Build sale documents and push them into the user's sales array
-            // ------------------------------------------------------------------
+            // 3. Build sale documents and push them into the logged-in user's sales array
             MongoCollection<Document> movies = db.getCollection(MOVIES_COLLECTION);
             List<Document> saleDocs = new ArrayList<>();
             int nextSaleId = getNextSaleId(userDoc);
 
             for (Map.Entry<String, Integer> entry : cart.entrySet()) {
                 String itemKey = entry.getKey();
-                int quantity   = (entry.getValue() != null && entry.getValue() > 0)
-                                 ? entry.getValue() : 1;
+                int quantity = (entry.getValue() != null && entry.getValue() > 0)
+                        ? entry.getValue() : 1;
 
                 Document movieDoc = resolveMovie(movies, itemKey);
-                String movieId    = movieDoc != null ? movieDoc.getString("_id") : itemKey;
+                String movieId = movieDoc != null ? movieDoc.getString("_id") : itemKey;
                 String movieTitle = movieDoc != null ? movieDoc.getString("title") : itemKey;
 
                 Document saleDoc = new Document()
-                        .append("sales_id",   nextSaleId++)
-                        .append("movie_id",   movieId)
+                        .append("sales_id", nextSaleId++)
+                        .append("movie_id", movieId)
                         .append("movie_title", movieTitle)
-                        .append("sales_date",  LocalDate.now().toString())
-                        .append("quantity",    quantity);
+                        .append("sales_date", LocalDate.now().toString())
+                        .append("quantity", quantity);
 
                 saleDocs.add(saleDoc);
             }
 
-            // Push all sales into the user document in a single update
             Bson userFilter = Filters.eq("_id", resolvedCustomerId);
-            Bson update     = Updates.pushEach("sales", saleDocs);
+            Bson update = Updates.pushEach("sales", saleDocs);
             users.updateOne(userFilter, update);
 
             return new OrderResult(true, "Order placed successfully!");
@@ -142,48 +129,31 @@ public class OrderDataRetriever {
     // -------------------------------------------------------------------------
 
     /**
-     * Looks up a user document by email, then by customerId, then by card number /
-     * cardholder name as a last resort.
+     * Looks up the target user document by customerId first, then by email.
      */
     private static Document resolveUser(MongoCollection<Document> users,
                                         String userEmail,
-                                        Integer customerId,
-                                        String cardNumber,
-                                        String firstName,
-                                        String lastName) {
+                                        Integer customerId) {
         if (customerId != null) {
             Document doc = users.find(Filters.eq("_id", customerId)).first();
-            if (doc != null) return doc;
+            if (doc != null) {
+                return doc;
+            }
         }
 
         if (userEmail != null && !userEmail.trim().isEmpty()) {
-            Document doc = users.find(Filters.eq("email", userEmail.trim())).first();
-            if (doc != null) return doc;
-        }
-
-        if (cardNumber != null && !cardNumber.trim().isEmpty()) {
-            Document doc = users.find(
-                    Filters.eq("credit_cards.credit_card_id", cardNumber.trim())).first();
-            if (doc != null) return doc;
-        }
-
-        if (firstName != null && lastName != null) {
-            Document doc = users.find(Filters.and(
-                    Filters.eq("first_name", firstName.trim()),
-                    Filters.eq("last_name",  lastName.trim()))).first();
-            if (doc != null) return doc;
+            return users.find(Filters.eq("email", userEmail.trim())).first();
         }
 
         return null;
     }
 
     /**
-     * Returns {@code true} when the supplied card details match a card in the user's
-     * embedded {@code credit_cards} array or in the {@code unlinked_credit_cards}
-     * collection.
+     * Returns {@code true} when the supplied card details match a card in any
+     * user's embedded {@code credit_cards} array or in {@code unlinked_credit_cards}.
      */
     private static boolean validateCard(MongoDatabase db,
-                                        Document userDoc,
+                                        MongoCollection<Document> users,
                                         String cardNumber,
                                         String firstName,
                                         String lastName,
@@ -193,59 +163,87 @@ public class OrderDataRetriever {
             return false;
         }
 
-        String cardTrimmed  = cardNumber.trim();
+        String cardTrimmed = cardNumber.trim();
         String firstTrimmed = firstName.trim();
-        String lastTrimmed  = lastName.trim();
-        String expTrimmed   = expirationDate.trim();
+        String lastTrimmed = lastName.trim();
+        String normalizedInputExp = normalizeDate(expirationDate.trim());
 
-        // Check embedded credit_cards array first
-        List<Document> cards = userDoc.getList("credit_cards", Document.class);
-        if (cards != null) {
+        if (normalizedInputExp.isEmpty()) {
+            return false;
+        }
+
+        // Check embedded credit_cards across all user accounts
+        List<Document> matchingUsers = users.find(
+                        Filters.eq("credit_cards.credit_card_id", cardTrimmed))
+                .into(new ArrayList<>());
+
+        for (Document ownerDoc : matchingUsers) {
+            List<Document> cards = ownerDoc.getList("credit_cards", Document.class);
+            if (cards == null) {
+                continue;
+            }
             for (Document card : cards) {
                 if (cardTrimmed.equals(card.getString("credit_card_id"))
-                        && firstTrimmed.equalsIgnoreCase(
-                                card.getString("cardholder_first_name"))
-                        && lastTrimmed.equalsIgnoreCase(
-                                card.getString("cardholder_last_name"))
-                        && expTrimmed.equals(
-                                normalizeDate(card.get("expiration_date")))) {
+                        && firstTrimmed.equalsIgnoreCase(card.getString("cardholder_first_name"))
+                        && lastTrimmed.equalsIgnoreCase(card.getString("cardholder_last_name"))
+                        && normalizedInputExp.equals(normalizeDate(card.get("expiration_date")))) {
                     return true;
                 }
             }
         }
 
-        // Fall back: unlinked_credit_cards collection
-        MongoCollection<Document> unlinked =
-                db.getCollection(UNLINKED_CARDS_COLLECTION);
-        Document unlinkedCard = unlinked.find(Filters.and(
-                Filters.eq("_id",                   cardTrimmed),
-                Filters.eq("cardholder_first_name", firstTrimmed),
-                Filters.eq("cardholder_last_name",  lastTrimmed)
-        )).first();
+        // Fallback: check unlinked_credit_cards collection
+        MongoCollection<Document> unlinked = db.getCollection(UNLINKED_CARDS_COLLECTION);
+        Document unlinkedCard = unlinked.find(Filters.eq("_id", cardTrimmed)).first();
 
         if (unlinkedCard != null) {
+            String storedFirst = unlinkedCard.getString("cardholder_first_name");
+            String storedLast = unlinkedCard.getString("cardholder_last_name");
             String storedExp = normalizeDate(unlinkedCard.get("expiration_date"));
-            return expTrimmed.equals(storedExp);
+
+            return firstTrimmed.equalsIgnoreCase(storedFirst)
+                    && lastTrimmed.equalsIgnoreCase(storedLast)
+                    && normalizedInputExp.equals(storedExp);
         }
 
         return false;
     }
 
     /**
-     * Converts whatever type the expiration date is stored as (Date, String) into a
-     * normalised "yyyy-MM-dd" string for comparison.
+     * Normalizes a Date or ISO date/date-time string into "yyyy-MM-dd".
      */
     private static String normalizeDate(Object dateObj) {
-        if (dateObj == null)              return "";
-        if (dateObj instanceof String)    return (String) dateObj;
+        if (dateObj == null) {
+            return "";
+        }
         if (dateObj instanceof Date) {
-            // Convert java.util.Date → ISO local date string
             return ((Date) dateObj).toInstant()
-                    .atZone(java.time.ZoneId.systemDefault())
+                    .atZone(ZoneOffset.UTC)
                     .toLocalDate()
                     .toString();
         }
-        return dateObj.toString();
+        if (dateObj instanceof String) {
+            String raw = ((String) dateObj).trim();
+            if (raw.isEmpty()) {
+                return "";
+            }
+            try {
+                return LocalDate.parse(raw).toString();
+            } catch (DateTimeParseException ignored) {
+                // Try full ISO offset / instant timestamps
+            }
+            try {
+                return OffsetDateTime.parse(raw).toLocalDate().toString();
+            } catch (DateTimeParseException ignored) {
+                // Try Instant format (e.g., 2026-12-31T00:00:00Z)
+            }
+            try {
+                return Instant.parse(raw).atZone(ZoneOffset.UTC).toLocalDate().toString();
+            } catch (DateTimeParseException ignored) {
+                return raw.length() >= 10 ? raw.substring(0, 10) : raw;
+            }
+        }
+        return dateObj.toString().trim();
     }
 
     /**
@@ -253,10 +251,10 @@ public class OrderDataRetriever {
      */
     private static Document resolveMovie(MongoCollection<Document> movies,
                                          String itemKey) {
-
         Document doc = movies.find(Filters.eq("_id", itemKey)).first();
-        if (doc != null) return doc;
-
+        if (doc != null) {
+            return doc;
+        }
         return movies.find(Filters.eq("title", itemKey)).first();
     }
 
@@ -265,11 +263,15 @@ public class OrderDataRetriever {
      */
     private static int getNextSaleId(Document userDoc) {
         List<Document> sales = userDoc.getList("sales", Document.class);
-        if (sales == null || sales.isEmpty()) return 1;
+        if (sales == null || sales.isEmpty()) {
+            return 1;
+        }
         int max = 0;
         for (Document sale : sales) {
             Integer sid = sale.getInteger("sales_id");
-            if (sid != null && sid > max) max = sid;
+            if (sid != null && sid > max) {
+                max = sid;
+            }
         }
         return max + 1;
     }
