@@ -11,8 +11,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import utils.SessionAttribute;
 
-import javax.sql.DataSource;
-
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.Serial;
@@ -27,8 +25,6 @@ public class AuthStatusServlet extends HttpServlet {
     @Serial
     private static final long serialVersionUID = 1L;
     private SessionAttribute<Boolean> authenticated;
-
-    private DataSource dataSource;
 
     public void init(ServletConfig config) {
         this.authenticated = new SessionAttribute<>(Boolean.class, "authenticated");
