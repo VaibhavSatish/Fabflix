@@ -13,10 +13,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.regex.Pattern;
 
-import static com.mongodb.client.model.Aggregates.*;
 import static com.mongodb.client.model.Filters.*;
-import static com.mongodb.client.model.Projections.*;
-import static com.mongodb.client.model.Sorts.*;
 
 /**
  * Retrieves a paginated, filtered, and sorted list of movies from MongoDB.
@@ -26,16 +23,13 @@ import static com.mongodb.client.model.Sorts.*;
  * {
  *   _id, title, year, director, rating,
  *   genres:  ["Action", "Comedy", ...],
- *   stars:   [ { id, name, birthYear, movieCount }, ... ]
+ *   stars:   [ { id, name, birthYear }, ... ]
  * }
  * </pre>
- * Stars inside each movie document are pre-sorted by (movieCount DESC, name ASC, id ASC)
- * so the servlet only needs to take the first three.
  */
 public class MoviesDataRetriever {
 
     private static final String MOVIES_COLLECTION = "movies";
-    private static final String STARS_COLLECTION  = "stars";
 
     /**
      * Returns a page of movie documents matching the supplied filters.
@@ -75,7 +69,9 @@ public class MoviesDataRetriever {
             MongoDatabase db = client.getDatabase(DatabaseUtils.DB_NAME);
             MongoCollection<Document> movies = db.getCollection(MOVIES_COLLECTION);
 
-
+            // ----------------------------------------------------------------
+            // 1.  Build match conditions
+            // ----------------------------------------------------------------
             List<Bson> matchConditions = new ArrayList<>();
 
             boolean isSearchQuery = isNonEmpty(titleName) || isNonEmpty(year)
@@ -96,7 +92,6 @@ public class MoviesDataRetriever {
                             Pattern.compile(Pattern.quote(directorName.trim()), Pattern.CASE_INSENSITIVE)));
                 }
                 if (isNonEmpty(starName)) {
-                    // stars is an embedded array: { id, name, birthYear }
                     matchConditions.add(regex("stars.name",
                             Pattern.compile(Pattern.quote(starName.trim()), Pattern.CASE_INSENSITIVE)));
                 }
@@ -115,87 +110,40 @@ public class MoviesDataRetriever {
                 }
             }
 
+            // ----------------------------------------------------------------
+            // 2.  Live free-text filter
+            // ----------------------------------------------------------------
             if (isNonEmpty(filter)) {
                 for (String token : filter.trim().split("\\s+")) {
                     Pattern p = Pattern.compile(Pattern.quote(token), Pattern.CASE_INSENSITIVE);
                     matchConditions.add(or(
-                            regex("title",     p),
-                            regex("director",  p),
-                            regex("genres",    p),
+                            regex("title",      p),
+                            regex("director",   p),
+                            regex("genres",     p),
                             regex("stars.name", p),
-                            // year and rating: convert the token to a number attempt
                             buildNumericFilter("year",   token),
                             buildNumericFilter("rating", token)
                     ));
                 }
             }
 
-
+            // ----------------------------------------------------------------
+            // 3.  Build sort document
+            // ----------------------------------------------------------------
             Document sortDoc = buildSortDocument(firstSort, firstOrder, secondSort, secondOrder);
 
-
-            List<Document> pipeline = new ArrayList<>();
-
-            if (!matchConditions.isEmpty()) {
-                pipeline.add(new Document("$match",
-                        matchConditions.size() == 1
-                                ? matchConditions.get(0)
-                                : and(matchConditions)));
-            }
-
-            // Sort before pagination
-            pipeline.add(new Document("$sort", sortDoc));
-            pipeline.add(new Document("$skip",  offset));
-            pipeline.add(new Document("$limit", limit));
-
-            // Unwind stars so we can look up each star's movie count
-            pipeline.add(new Document("$unwind",
-                    new Document("path", "$stars").append("preserveNullAndEmptyArrays", true)));
-
-            // Lookup star document to get the size of their movies array
-            pipeline.add(new Document("$lookup", new Document()
-                    .append("from", STARS_COLLECTION)
-                    .append("localField", "stars.id")
-                    .append("foreignField", "_id")
-                    .append("as", "starDoc")));
-
-            // Add movieCount field from the looked-up star document
-            pipeline.add(new Document("$addFields", new Document()
-                    .append("stars.movieCount",
-                            new Document("$cond", Arrays.asList(
-                                    new Document("$gt", Arrays.asList(
-                                            new Document("$size", "$starDoc"), 0)),
-                                    new Document("$size",
-                                            new Document("$arrayElemAt",
-                                                    Arrays.asList(
-                                                            new Document("$getField",
-                                                                    new Document("field", "movies")
-                                                                            .append("input",
-                                                                                    new Document("$arrayElemAt",
-                                                                                            Arrays.asList("$starDoc", 0)))),
-                                                            0))),
-                                    0)))));
-
-            // Re-group stars back per movie, sorting by (movieCount DESC, name ASC, id ASC)
-            pipeline.add(new Document("$sort", new Document()
-                    .append("stars.movieCount", -1)
-                    .append("stars.name", 1)
-                    .append("stars.id", 1)));
-
-            pipeline.add(new Document("$group", new Document()
-                    .append("_id", "$_id")
-                    .append("title",    new Document("$first", "$title"))
-                    .append("year",     new Document("$first", "$year"))
-                    .append("director", new Document("$first", "$director"))
-                    .append("rating",   new Document("$first", "$rating"))
-                    .append("genres",   new Document("$first", "$genres"))
-                    .append("stars",    new Document("$push",  "$stars"))));
-
-            // Re-apply outer sort after group (group loses order)
-            pipeline.add(new Document("$sort", sortDoc));
+            // ----------------------------------------------------------------
+            // 4.  Execute query with sort, skip, limit
+            // ----------------------------------------------------------------
+            Bson query = matchConditions.isEmpty()
+                    ? new Document()
+                    : (matchConditions.size() == 1 ? matchConditions.get(0) : and(matchConditions));
 
             List<Document> result = new ArrayList<>();
-            for (Document doc : movies.aggregate(pipeline)) {
+            for (Document doc : movies.find(query)
+                    .sort(sortDoc)
+                    .skip(offset)
+                    .limit(limit)) {
                 result.add(doc);
             }
             return result;
@@ -211,9 +159,7 @@ public class MoviesDataRetriever {
     }
 
     /**
-     * Returns a filter that matches documents where {@code field} has a value
-     * that starts with {@code token} (mimics SQL prefix LIKE used for year/rating).
-     * Falls back to a regex prefix match on the string representation.
+     * Returns a filter that matches documents where {@code field} starts with {@code token}.
      */
     private static Bson buildNumericFilter(String field, String token) {
         return new Document("$expr",
@@ -224,7 +170,7 @@ public class MoviesDataRetriever {
     }
 
     /**
-     * Builds a MongoDB sort document from the user-supplied sort parameters.
+     * Builds a MongoDB sort document from user-supplied parameters.
      * Default: rating DESC, title ASC.
      */
     private static Document buildSortDocument(
@@ -248,7 +194,7 @@ public class MoviesDataRetriever {
         String col2 = "title".equalsIgnoreCase(secondSort) ? "title" : "rating";
         int dir2 = "desc".equalsIgnoreCase(secondOrder) ? -1 : 1;
 
-        // Tie-breaker: if both columns are the same, pick the other
+        // Tie-breaker
         if (col1.equals(col2)) {
             col2 = col1.equals("title") ? "rating" : "title";
             dir2 = col2.equals("rating") ? -1 : 1;

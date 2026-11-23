@@ -102,21 +102,24 @@ public class MoviesServlet extends HttpServlet {
                 }
                 jsonObject.addProperty("movie_genres", genresStr);
 
-                // Stars: already sorted by movieCount DESC, name ASC, id ASC in the retriever.
-                // Take top 3 and build comma-separated name and id strings.
+                // Stars: top 3, comma-separated name and id strings
                 List<Document> starList = doc.getList("stars", Document.class);
                 StringBuilder starNames = new StringBuilder();
                 StringBuilder starIds   = new StringBuilder();
                 if (starList != null) {
                     int count = 0;
                     for (Document star : starList) {
+                        if (star == null) continue;
+                        String sName = star.getString("name");
+                        String sId = star.getString("id");
+                        if (sName == null || sId == null) continue;
                         if (count >= 3) break;
                         if (count > 0) {
                             starNames.append(", ");
                             starIds.append(", ");
                         }
-                        starNames.append(star.getString("name"));
-                        starIds.append(star.getString("id"));
+                        starNames.append(sName);
+                        starIds.append(sId);
                         count++;
                     }
                 }
