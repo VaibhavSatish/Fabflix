@@ -60,41 +60,58 @@ function getGenrePlaceholder(genres) {
 const OMDB_API_KEYS = ["trilogy", "b77d611b", "7c4b4d8d"];
 
 /**
- * Multi-tier poster search: OMDb (by IMDb ID & title), IMDb Suggestion API, and MediaWiki Search.
+ * Tests whether an image URL can actually be loaded and rendered by the browser.
+ * Rejects 404s, CORS failures, and broken images.
+ */
+function testImageUrl(url) {
+    return new Promise((resolve) => {
+        if (!url || url === "N/A" || typeof url !== "string" || !url.startsWith("http")) {
+            resolve(null);
+            return;
+        }
+        let img = new Image();
+        img.referrerPolicy = "no-referrer";
+        let timer = setTimeout(() => {
+            img.onload = null;
+            img.onerror = null;
+            resolve(null);
+        }, 2500);
+
+        img.onload = () => {
+            clearTimeout(timer);
+            if (img.naturalWidth > 1 && img.naturalHeight > 1) {
+                resolve(url);
+            } else {
+                resolve(null);
+            }
+        };
+        img.onerror = () => {
+            clearTimeout(timer);
+            resolve(null);
+        };
+        img.src = url;
+    });
+}
+
+/**
+ * Multi-tier poster search: IMDb Suggestion API, OMDb API (tested), and MediaWiki Search.
  * @param {string} movieId
  * @param {string} title
  * @param {string|number} year
- * @returns {Promise<string|null>} image URL if found, or null
+ * @returns {Promise<string|null>} verified image URL or null
  */
 async function fetchMoviePoster(movieId, title, year) {
     if (!title || !title.trim()) return null;
     let cleanTitle = title.trim();
 
-    // 1. Try OMDb API with movie ID (tt...) if it's an IMDb id
-    if (movieId && movieId.startsWith("tt")) {
-        for (let key of OMDB_API_KEYS) {
-            try {
-                let resp = await fetch(`https://www.omdbapi.com/?i=${encodeURIComponent(movieId)}&apikey=${key}`);
-                if (resp.ok) {
-                    let data = await resp.json();
-                    if (data && data.Response === "True" && data.Poster && data.Poster !== "N/A") {
-                        return data.Poster;
-                    }
-                }
-            } catch (e) {
-                console.debug("OMDb id lookup error:", e);
-            }
-        }
-    }
-
-    // 2. Try IMDb Suggestion API (Amazon/IMDb CDN)
+    // 1. Try IMDb Suggestion API with title & year matching (high accuracy & active CDN)
     try {
         let clean = cleanTitle.toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, "_");
         if (clean && clean.length > 0) {
             let firstChar = clean[0];
             let urls = [
-                `https://v3.sg.media-imdb.com/suggestion/titles/${firstChar}/${encodeURIComponent(clean)}.json`,
-                `https://v3.sg.media-imdb.com/suggestion/x/${encodeURIComponent(clean)}.json`
+                `https://v3.sg.media-imdb.com/suggestion/x/${encodeURIComponent(clean)}.json`,
+                `https://v3.sg.media-imdb.com/suggestion/titles/${firstChar}/${encodeURIComponent(clean)}.json`
             ];
             for (let url of urls) {
                 try {
@@ -102,10 +119,20 @@ async function fetchMoviePoster(movieId, title, year) {
                     if (resp.ok) {
                         let data = await resp.json();
                         if (data && data.d && data.d.length > 0) {
+                            let candidates = [];
                             for (let item of data.d) {
                                 if (item.i && item.i.imageUrl) {
-                                    return item.i.imageUrl;
+                                    let matchScore = 0;
+                                    if (item.l && item.l.toLowerCase() === cleanTitle.toLowerCase()) matchScore += 2;
+                                    if (year && item.y && String(item.y) === String(year)) matchScore += 2;
+                                    if (movieId && item.id === movieId) matchScore += 4;
+                                    candidates.push({ item, score: matchScore });
                                 }
+                            }
+                            candidates.sort((a, b) => b.score - a.score);
+                            for (let cand of candidates) {
+                                let verified = await testImageUrl(cand.item.i.imageUrl);
+                                if (verified) return verified;
                             }
                         }
                     }
@@ -116,6 +143,24 @@ async function fetchMoviePoster(movieId, title, year) {
         console.debug("IMDb suggestion lookup error:", e);
     }
 
+    // 2. Try OMDb API with movie ID (tt...) if it's an IMDb id
+    if (movieId && movieId.startsWith("tt")) {
+        for (let key of OMDB_API_KEYS) {
+            try {
+                let resp = await fetch(`https://www.omdbapi.com/?i=${encodeURIComponent(movieId)}&apikey=${key}`);
+                if (resp.ok) {
+                    let data = await resp.json();
+                    if (data && data.Response === "True" && data.Poster && data.Poster !== "N/A") {
+                        let verified = await testImageUrl(data.Poster);
+                        if (verified) return verified;
+                    }
+                }
+            } catch (e) {
+                console.debug("OMDb id lookup error:", e);
+            }
+        }
+    }
+
     // 3. Try OMDb API by title & year
     for (let key of OMDB_API_KEYS) {
         try {
@@ -124,7 +169,8 @@ async function fetchMoviePoster(movieId, title, year) {
             if (resp.ok) {
                 let data = await resp.json();
                 if (data && data.Response === "True" && data.Poster && data.Poster !== "N/A") {
-                    return data.Poster;
+                    let verified = await testImageUrl(data.Poster);
+                    if (verified) return verified;
                 }
             }
         } catch (e) {
@@ -142,7 +188,8 @@ async function fetchMoviePoster(movieId, title, year) {
             if (pages) {
                 for (let pageId in pages) {
                     if (pages[pageId].thumbnail && pages[pageId].thumbnail.source) {
-                        return pages[pageId].thumbnail.source;
+                        let verified = await testImageUrl(pages[pageId].thumbnail.source);
+                        if (verified) return verified;
                     }
                 }
             }
@@ -155,7 +202,7 @@ async function fetchMoviePoster(movieId, title, year) {
 }
 
 /**
- * Loads movie cover image asynchronously with genre-based placeholder.
+ * Loads movie cover image asynchronously with genre-based placeholder and overlay.
  * @param {string} movieId
  * @param {string} title
  * @param {string|number} year
@@ -164,23 +211,55 @@ async function fetchMoviePoster(movieId, title, year) {
 async function loadMoviePoster(movieId, title, year, genres) {
     let posterImg = document.getElementById("movie_poster");
     let caption = document.getElementById("poster_caption");
+    let overlay = document.getElementById("poster_overlay");
+    let badge = document.getElementById("poster_genre_badge");
+    let overlayTitle = document.getElementById("poster_overlay_title");
+    let overlayYear = document.getElementById("poster_overlay_year");
 
     if (caption && title) {
         caption.innerText = title;
     }
 
-    // Set initial genre-based cinema image immediately so no empty or gray icon shows
+    let primaryGenre = "Movie";
+    if (genres) {
+        let list = genres.split(', ').filter(Boolean);
+        if (list.length > 0) primaryGenre = list[0].trim();
+    }
+
+    if (badge) badge.innerText = primaryGenre;
+    if (overlayTitle) overlayTitle.innerText = title || "";
+    if (overlayYear) overlayYear.innerText = year ? `(${year})` : "";
+
+    // Set initial genre-based cinema image immediately with overlay
     let fallbackImage = getGenrePlaceholder(genres);
     if (posterImg) {
+        posterImg.onerror = function() {
+            this.onerror = null;
+            this.src = fallbackImage;
+            if (overlay) overlay.style.display = "flex";
+        };
         posterImg.src = fallbackImage;
-        posterImg.style.display = "block";
+        if (overlay) overlay.style.display = "flex";
     }
 
     if (!title || !title.trim()) return;
 
     let foundUrl = await fetchMoviePoster(movieId, title, year);
     if (foundUrl && posterImg) {
-        posterImg.src = foundUrl;
+        let verified = await testImageUrl(foundUrl);
+        if (verified) {
+            posterImg.src = verified;
+            if (overlay) overlay.style.display = "none";
+            return;
+        }
+    }
+
+    // If no verified poster found, keep fallback image and show overlay
+    if (posterImg) {
+        posterImg.src = fallbackImage;
+    }
+    if (overlay) {
+        overlay.style.display = "flex";
     }
 }
 

@@ -48,7 +48,10 @@ function getGenrePlaceholder(genres) {
 
 const OMDB_API_KEYS = ["trilogy", "b77d611b", "7c4b4d8d"];
 
-// Test whether an image URL can actually be loaded by the browser (with no-referrer)
+/**
+ * Tests whether an image URL can actually be loaded and rendered by the browser.
+ * Rejects 404s, CORS failures, and broken images.
+ */
 function testImageUrl(url) {
     return new Promise((resolve) => {
         if (!url || url === "N/A" || typeof url !== "string" || !url.startsWith("http")) {
@@ -61,10 +64,15 @@ function testImageUrl(url) {
             img.onload = null;
             img.onerror = null;
             resolve(null);
-        }, 3000);
+        }, 2500);
+
         img.onload = () => {
             clearTimeout(timer);
-            resolve(url);
+            if (img.naturalWidth > 1 && img.naturalHeight > 1) {
+                resolve(url);
+            } else {
+                resolve(null);
+            }
         };
         img.onerror = () => {
             clearTimeout(timer);
@@ -75,17 +83,57 @@ function testImageUrl(url) {
 }
 
 /**
- * Multi-tier poster search: OMDb (by IMDb ID & title), IMDb Suggestion API, and MediaWiki Search.
+ * Multi-tier poster search: IMDb Suggestion API, OMDb API (tested), and MediaWiki Search.
  * @param {string} movieId
  * @param {string} title
  * @param {string|number} year
- * @returns {Promise<string|null>} image URL if found and verified, or null
+ * @returns {Promise<string|null>} verified image URL or null
  */
 async function fetchMoviePoster(movieId, title, year) {
     if (!title || !title.trim()) return null;
     let cleanTitle = title.trim();
 
-    // 1. Try OMDb API with movie ID (tt...) if it's an IMDb id
+    // 1. Try IMDb Suggestion API with title & year matching (high accuracy & active CDN)
+    try {
+        let clean = cleanTitle.toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, "_");
+        if (clean && clean.length > 0) {
+            let firstChar = clean[0];
+            let urls = [
+                `https://v3.sg.media-imdb.com/suggestion/x/${encodeURIComponent(clean)}.json`,
+                `https://v3.sg.media-imdb.com/suggestion/titles/${firstChar}/${encodeURIComponent(clean)}.json`
+            ];
+            for (let url of urls) {
+                try {
+                    let resp = await fetch(url);
+                    if (resp.ok) {
+                        let data = await resp.json();
+                        if (data && data.d && data.d.length > 0) {
+                            // Find the best match by title and year
+                            let candidates = [];
+                            for (let item of data.d) {
+                                if (item.i && item.i.imageUrl) {
+                                    let matchScore = 0;
+                                    if (item.l && item.l.toLowerCase() === cleanTitle.toLowerCase()) matchScore += 2;
+                                    if (year && item.y && String(item.y) === String(year)) matchScore += 2;
+                                    if (movieId && item.id === movieId) matchScore += 4;
+                                    candidates.push({ item, score: matchScore });
+                                }
+                            }
+                            candidates.sort((a, b) => b.score - a.score);
+                            for (let cand of candidates) {
+                                let verified = await testImageUrl(cand.item.i.imageUrl);
+                                if (verified) return verified;
+                            }
+                        }
+                    }
+                } catch (e) {}
+            }
+        }
+    } catch (e) {
+        console.debug("IMDb suggestion lookup error:", e);
+    }
+
+    // 2. Try OMDb API with movie ID (tt...) if available
     if (movieId && movieId.startsWith("tt")) {
         for (let key of OMDB_API_KEYS) {
             try {
@@ -101,36 +149,6 @@ async function fetchMoviePoster(movieId, title, year) {
                 console.debug("OMDb id lookup error:", e);
             }
         }
-    }
-
-    // 2. Try IMDb Suggestion API (Amazon/IMDb CDN)
-    try {
-        let clean = cleanTitle.toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, "_");
-        if (clean && clean.length > 0) {
-            let firstChar = clean[0];
-            let urls = [
-                `https://v3.sg.media-imdb.com/suggestion/titles/${firstChar}/${encodeURIComponent(clean)}.json`,
-                `https://v3.sg.media-imdb.com/suggestion/x/${encodeURIComponent(clean)}.json`
-            ];
-            for (let url of urls) {
-                try {
-                    let resp = await fetch(url);
-                    if (resp.ok) {
-                        let data = await resp.json();
-                        if (data && data.d && data.d.length > 0) {
-                            for (let item of data.d) {
-                                if (item.i && item.i.imageUrl) {
-                                    let verified = await testImageUrl(item.i.imageUrl);
-                                    if (verified) return verified;
-                                }
-                            }
-                        }
-                    }
-                } catch (e) {}
-            }
-        }
-    } catch (e) {
-        console.debug("IMDb suggestion lookup error:", e);
     }
 
     // 3. Try OMDb API by title & year
@@ -175,47 +193,39 @@ async function fetchMoviePoster(movieId, title, year) {
 
 /**
  * Loads movie poster asynchronously into an <img> element by id,
- * upgrading to the official poster once fetched.
- * @param {string} movieId
- * @param {string} title
- * @param {string|number} year
- * @param {number} index
- * @param {string} placeholderImg
+ * upgrading to the official poster once fetched and verified.
  */
 async function loadIndexPoster(movieId, title, year, index, placeholderImg) {
     let imgEl = document.getElementById(`movie_poster_${index}`);
     let overlayEl = document.getElementById(`poster_overlay_${index}`);
     if (!imgEl || !title) return;
 
+    // Attach foolproof error recovery on the image element
+    imgEl.onerror = function() {
+        this.onerror = null;
+        this.src = placeholderImg;
+        if (overlayEl) overlayEl.style.display = "flex";
+    };
+
     let foundUrl = await fetchMoviePoster(movieId, title, year);
     if (foundUrl && imgEl) {
-        let tester = new Image();
-        tester.referrerPolicy = "no-referrer";
-        tester.onload = function() {
-            imgEl.src = foundUrl;
+        let verified = await testImageUrl(foundUrl);
+        if (verified) {
+            imgEl.src = verified;
             if (overlayEl) {
                 overlayEl.style.display = "none";
             }
-        };
-        tester.onerror = function() {
-            if (placeholderImg) imgEl.src = placeholderImg;
-            if (overlayEl) overlayEl.style.display = "flex";
-        };
-        tester.src = foundUrl;
-    } else {
-        if (imgEl && placeholderImg) {
-            imgEl.src = placeholderImg;
+            return;
         }
-        if (overlayEl) {
-            overlayEl.style.display = "flex";
-        }
+    }
+
+    // Fallback: keep placeholder and ensure overlay is visible
+    imgEl.src = placeholderImg;
+    if (overlayEl) {
+        overlayEl.style.display = "flex";
     }
 }
 
-/**
- * Handles the data returned by the API, read the jsonObject and populate data into HTML elements
- * @param resultData jsonObject
- */
 const STARTING_TITLES = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
     'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q',
     'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'
@@ -230,7 +240,7 @@ function handleIndexResult(resultData) {
     titleListElement.empty();
     let titleListHTML = "";
     for (const startingTitle of STARTING_TITLES) {
-        titleListHTML += '<div class="col">' + '<a href="movies.html?starting=' + startingTitle + '&page=1">' + startingTitle + '</a> ' + '</div>';
+        titleListHTML += '<div class="col">' + '<a href="movies.html?starting=' + startingTitle + '&page=1" class="text-decoration-none fw-semibold">' + startingTitle + '</a> ' + '</div>';
     }
     titleListElement.append(titleListHTML);
 
@@ -260,8 +270,8 @@ function handleIndexResult(resultData) {
 
         // Poster image wrapper with a real cinematic genre image placeholder and poster-styled overlay
         let iconRowHTML = `
-            <div class="position-relative overflow-hidden bg-dark text-center" style="height: 250px;">
-                <img id="movie_poster_${i}" src="${placeholderImg}" alt="${title}" class="w-100 h-100" referrerpolicy="no-referrer" style="object-fit: cover;" onerror="this.onerror=null; this.src='${placeholderImg}'; let ov = document.getElementById('poster_overlay_${i}'); if (ov) ov.style.display = 'flex';" />
+            <div class="position-relative overflow-hidden bg-dark text-center" style="height: 230px;">
+                <img id="movie_poster_${i}" src="${placeholderImg}" alt="${title}" class="w-100 h-100" referrerpolicy="no-referrer" style="object-fit: cover;" />
                 <div id="poster_overlay_${i}" class="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column justify-content-between p-3 text-start"
                      style="background: linear-gradient(180deg, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.1) 40%, rgba(0,0,0,0.85) 100%); pointer-events: none;">
                     <div>
@@ -287,7 +297,7 @@ function handleIndexResult(resultData) {
             <div class="small text-secondary text-truncate"><strong>Stars:</strong> ${starsStr}</div>
         `;
 
-        let viewRowHTML = `<button type="button" class="btn btn-sm btn-outline-secondary px-3" onclick="window.location.href='single-movie.html?id=${movie['movie_id']}';">View</button>`;
+        let viewRowHTML = `<button type="button" class="btn btn-sm btn-outline-primary px-3" onclick="window.location.href='single-movie.html?id=${movie['movie_id']}';">View</button>`;
 
         let ratingRowHTML = `
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" class="text-warning me-1" style="vertical-align: -3px;">
