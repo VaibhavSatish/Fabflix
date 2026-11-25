@@ -332,6 +332,7 @@ function handleTitleLookup(query, doneCallback) {
     const result = localStorage.getItem(query)
     if (result === null) {
         jQuery.ajax({
+            dataType: "json",
             method: "GET",
             url: "api/movies?title=" + encodeURI(query),
             success: (resultData) => {
@@ -355,6 +356,9 @@ function handleTitleLookup(query, doneCallback) {
 
 function handleTitleSelectSuggestion(suggestion) {
     console.log("insert title select suggestion here");
+    console.log("suggestion: " + suggestion.data);
+
+    window.location.href = "single-movie.html?id=" + encodeURI(suggestion.data);
 }
 
 /**
@@ -365,7 +369,7 @@ $('#autocomplete-title').autocomplete({
         handleTitleLookup(query, doneCallback)
     },
     onSelect: (suggestion) => {
-        handleTitleSelectSuggestion(suggestion)
+        handleTitleSelectSuggestion(suggestion);
     }
 });
 // $('#autocomplete-year')
