@@ -12,6 +12,7 @@
     <meta charset="utf-8">
     <meta name="viewport"
           content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta name="referrer" content="no-referrer">
 
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
@@ -19,10 +20,10 @@
 
     <title>Single Movie</title>
 </head>
-<body>
+<body class="bg-light">
 
 <!-- Source: https://getbootstrap.com/docs/5.3/components/navbar/#how-it-works | Modified for Fabflix -->
-<nav class="navbar navbar-expand-lg bg-primary-subtle">
+<nav class="navbar navbar-expand-lg bg-primary-subtle mb-4">
     <div class="container-fluid">
         <a class="navbar-brand fw-bold" href="index.html">Fabflix</a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
@@ -52,43 +53,77 @@
         </div>
     </div>
 </nav>
-<h1>About Movie</h1>
 
-<a href="api/movie-list-back" class="btn btn-primary mb-3">
-    &larr; Back to Movie List
-</a>
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h2 mb-0" id="movie_page_title">About Movie</h1>
+        <a href="api/movie-list-back" class="btn btn-outline-primary">
+            &larr; Back to Movie List
+        </a>
+    </div>
 
-<!-- H3 body is left empty here, will be populated with the data retrieved with single-movie.js -->
-<!-- single-movie.js will find this html element by it's id "movie_info" -->
-<table id=movie_table class="table table-striped">
-    <thead>
-    <tr>
-        <th>Movies List</th>
-        <th>Movie Title</th>
-        <th>Release Year</th>
-        <th>Director</th>
-        <th>Genre</th>
-        <th>Stars</th>
-        <th>Rating</th>
-    </tr>
-    </thead>
+    <!-- Movie Showcase Section: Poster Image on Left, Details Table on Right -->
+    <div class="row g-4 mb-4">
+        <!-- Movie Poster Column -->
+        <div class="col-md-4 col-lg-3">
+            <div class="card shadow-sm border-0 h-100 overflow-hidden">
+                <div id="movie_poster_wrapper" class="position-relative overflow-hidden bg-dark text-center" style="min-height: 380px; height: 100%;">
+                    <img id="movie_poster" src="https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=600&q=80" alt="Movie Poster" class="img-fluid" referrerpolicy="no-referrer" style="height: 100%; width: 100%; min-height: 380px; object-fit: cover;">
+                    <div id="poster_overlay" class="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column justify-content-between p-3 text-start"
+                         style="background: linear-gradient(180deg, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.1) 40%, rgba(0,0,0,0.85) 100%); pointer-events: none; display: none;">
+                        <div>
+                            <span id="poster_genre_badge" class="badge bg-danger text-uppercase fw-bold shadow-sm" style="font-size: 0.75rem; letter-spacing: 1px;"></span>
+                        </div>
+                        <div>
+                            <h5 id="poster_overlay_title" class="fw-bold text-white mb-1" style="text-shadow: 0 2px 4px rgba(0,0,0,0.9);"></h5>
+                            <small id="poster_overlay_year" class="text-white-50"></small>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body p-2 bg-light text-center border-top">
+                    <small id="poster_caption" class="text-muted fw-semibold">Movie Cover</small>
+                </div>
+            </div>
+        </div>
 
-    <!-- Table body is left empty here, will be populated with the data retrieved with single-movie.js -->
-    <!-- single-movie.js will find this html element by it's id "movie_table_body" -->
-    <tbody id=movie_table_body></tbody>
-</table>
-<h5>
-    <a href="cart.html" class="btn btn-primary my-2">Checkout</a>
-</h5>
-<footer class="text-body-secondary bg-secondary-subtle py-5">
-    <div class="container">
+        <!-- Movie Details Table Column -->
+        <div class="col-md-8 col-lg-9">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table id="movie_table" class="table table-striped table-hover mb-0 align-middle">
+                            <thead class="table-light">
+                            <tr>
+                                <th>Movies List</th>
+                                <th>Movie Title</th>
+                                <th>Release Year</th>
+                                <th>Director</th>
+                                <th>Genre</th>
+                                <th>Stars</th>
+                                <th>Rating</th>
+                                <th>Action</th>
+                            </tr>
+                            </thead>
+                            <tbody id="movie_table_body"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card-footer bg-white border-top-0 d-flex justify-content-end py-3">
+                    <a href="cart.html" class="btn btn-success">Proceed to Checkout &rarr;</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer class="text-body-secondary bg-secondary-subtle py-4 mt-auto">
+    <div class="container text-center">
         <p class="float-end mb-1">
             <a href="#">Back to top</a>
         </p>
-        <p class="mb-1">Fabflix &copy; 2026. This site cannot be distributed or replicated under copyright laws!</p>
+        <p class="mb-0">Fabflix &copy; 2026. This site cannot be distributed or replicated under copyright laws!</p>
     </div>
 </footer>
-
 
 <!-- Load jQuery and Bootstrap JS -->
 <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.2.1/jquery.min.js"></script>
@@ -98,13 +133,7 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.min.js"
         integrity="sha384-G/EV+4j2dNv+tEPo3++6LCgdCROaejBqfUeNjuKAiuXbjrxilcCdDz6ZAVfHWe1Y" crossorigin="anonymous"></script>
 
-
 <!-- Load our own JS file -->
-<!-- The path is relative to single-movie.html, since these two files are in the same directory -->
-<!-- Note the url does not contain a "/" in the beginning, which means the url is relative to current path
-     otherwise the url is relative to the root path-->
 <script src="single-movie.js"></script>
 </body>
-
-
 </html>

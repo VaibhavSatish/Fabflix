@@ -31,6 +31,16 @@ function handleCartResult(resultData) {
     jQuery("#total_movies_count").text(`Total Number of Unique Movies: ${totalItems}`);
     jQuery("#total_items_count").text(`Total Number of Items: ${total_count}`);
     jQuery("#total_price").text(`Total: ${(total_count * price).toFixed(2)}$`);
+
+    // Keep a snapshot so handlePaymentResult can persist it to sessionStorage
+    window._cartSnapshot = items ? items.map(item => ({
+        title: item.title,
+        quantity: item.quantity,
+        price: price
+    })) : [];
+    window._cartTotalItems  = totalItems;
+    window._cartTotalCount  = total_count;
+    window._cartTotalPrice  = (total_count * price).toFixed(2);
 }
 
 /**
@@ -40,6 +50,11 @@ function handlePaymentResult(resultData) {
     console.log("handlePaymentResult:", resultData);
 
     if (resultData["status"] === "success") {
+        // Save the last-known cart snapshot to sessionStorage so order.html can display it
+        sessionStorage.setItem("lastOrderItems", JSON.stringify(window._cartSnapshot || []));
+        sessionStorage.setItem("lastOrderTotalItems", window._cartTotalItems || 0);
+        sessionStorage.setItem("lastOrderTotalCount", window._cartTotalCount || 0);
+        sessionStorage.setItem("lastOrderTotalPrice", window._cartTotalPrice || "0.00");
         // Redirect to order success page
         window.location.href = "order.html";
     } else {
