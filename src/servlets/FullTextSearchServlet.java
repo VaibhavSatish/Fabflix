@@ -9,6 +9,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.bson.Document;
 import org.bson.json.JsonMode;
 import org.bson.json.JsonWriterSettings;
+import utils.TimingLogger;
 
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -48,6 +49,9 @@ public class FullTextSearchServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        long startTime = System.nanoTime();
+        TimingLogger.reset();
+
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
         PrintWriter out = response.getWriter();
@@ -71,6 +75,9 @@ public class FullTextSearchServlet extends HttpServlet {
             getServletContext().log("FullTextSearchServlet: MongoDB error", e);
             response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             out.write(new Document("error", "Search is unavailable right now.").toJson());
+        } finally {
+            long endTime = System.nanoTime();
+            TimingLogger.log(endTime - startTime, TimingLogger.getDbTime());
         }
     }
 

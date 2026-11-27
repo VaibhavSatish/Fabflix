@@ -7,6 +7,7 @@ import com.mongodb.client.MongoDatabase;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 import utils.DatabaseUtils;
+import utils.TimingLogger;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -65,14 +66,10 @@ public class MoviesDataRetriever {
             int limit,
             int offset) {
 
-        try (MongoClient client = MongoClients.create(DatabaseUtils.DB_URL)) {
-            MongoDatabase db = client.getDatabase(DatabaseUtils.DB_NAME);
-            MongoCollection<Document> movies = db.getCollection(MOVIES_COLLECTION);
-
-            // ----------------------------------------------------------------
-            // 1.  Build match conditions
-            // ----------------------------------------------------------------
-            List<Bson> matchConditions = new ArrayList<>();
+        // ----------------------------------------------------------------
+        // 1.  Build match conditions
+        // ----------------------------------------------------------------
+        List<Bson> matchConditions = new ArrayList<>();
 
             boolean isSearchQuery = isNonEmpty(titleName) || isNonEmpty(year)
                     || isNonEmpty(directorName) || isNonEmpty(starName);
@@ -132,22 +129,27 @@ public class MoviesDataRetriever {
             // ----------------------------------------------------------------
             Document sortDoc = buildSortDocument(firstSort, firstOrder, secondSort, secondOrder);
 
-            // ----------------------------------------------------------------
-            // 4.  Execute query with sort, skip, limit
-            // ----------------------------------------------------------------
-            Bson query = matchConditions.isEmpty()
-                    ? new Document()
-                    : (matchConditions.size() == 1 ? matchConditions.get(0) : and(matchConditions));
+        // ----------------------------------------------------------------
+        // 4.  Execute query with sort, skip, limit
+        // ----------------------------------------------------------------
+        Bson query = matchConditions.isEmpty()
+                ? new Document()
+                : (matchConditions.size() == 1 ? matchConditions.get(0) : and(matchConditions));
 
-            List<Document> result = new ArrayList<>();
-            for (Document doc : movies.find(query)
+        List<Document> result = new ArrayList<>();
+        long dbStart = System.nanoTime();
+        try (MongoClient client = MongoClients.create(DatabaseUtils.DB_URL)) {
+            MongoDatabase db = client.getDatabase(DatabaseUtils.DB_NAME);
+            MongoCollection<Document> movies = db.getCollection(MOVIES_COLLECTION);
+            movies.find(query)
                     .sort(sortDoc)
                     .skip(offset)
-                    .limit(limit)) {
-                result.add(doc);
-            }
-            return result;
+                    .limit(limit)
+                    .into(result);
+        } finally {
+            TimingLogger.addDbTime(System.nanoTime() - dbStart);
         }
+        return result;
     }
 
     // -------------------------------------------------------------------------

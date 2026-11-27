@@ -9,6 +9,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import org.bson.Document;
+import utils.TimingLogger;
 
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -20,6 +21,8 @@ public class MoviesServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        long startTime = System.nanoTime();
+        TimingLogger.reset();
 
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
@@ -149,6 +152,8 @@ public class MoviesServlet extends HttpServlet {
             response.setStatus(500);
         } finally {
             out.close();
+            long endTime = System.nanoTime();
+            TimingLogger.log(endTime - startTime, TimingLogger.getDbTime());
         }
     }
 }

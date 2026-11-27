@@ -8,21 +8,25 @@ import com.mongodb.client.model.Projections;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 import utils.DatabaseUtils;
+import utils.TimingLogger;
 
 public class SingleMovieDataRetriever {
     private static final String COLLECTION_NAME = "movies";
     public static Document retrieveSingleMovie(String id) {
+        Bson filter = Filters.eq("_id", id);
+        Bson projection = Projections.fields(
+                Projections.include("_id", "title", "year", "director", "rating", "genres", "stars")
+        );
+
+        long dbStart = System.nanoTime();
         try (MongoClient client = MongoClients.create(DatabaseUtils.DB_URL)) {
             MongoDatabase db = client.getDatabase(DatabaseUtils.DB_NAME);
-            Bson filter = Filters.eq("_id", id);
-            Bson projection = Projections.fields(
-                    Projections.include("_id", "title", "year", "director", "rating", "genres", "stars")
-            );
-
             return db.getCollection(COLLECTION_NAME)
                     .find(filter)
                     .projection(projection)
                     .first();
+        } finally {
+            TimingLogger.addDbTime(System.nanoTime() - dbStart);
         }
     }
 }
