@@ -328,13 +328,12 @@ function handleTitleLookupSuccess(resultData, query, doneCallback) {
 
 function handleTitleLookup(query, doneCallback) {
     console.log("autocomplete initiated");
-    console.log("sending AJAX request to backend Java Servlet");
     const result = localStorage.getItem(query)
     if (result === null) {
         jQuery.ajax({
             dataType: "json",
             method: "GET",
-            url: "api/movies?title=" + encodeURI(query),
+            url: "api/fulltext-search?mode=suggest&query=" + encodeURIComponent(query),
             success: (resultData) => {
                 localStorage.setItem(query, JSON.stringify(resultData));
                 if (resultData !== undefined) {
@@ -371,6 +370,7 @@ $('#autocomplete-title').autocomplete({
     onSelect: (suggestion) => {
         handleTitleSelectSuggestion(suggestion);
     },
+    deferRequestBy: 300,
     minChars: 3
 });
 // $('#autocomplete-year')

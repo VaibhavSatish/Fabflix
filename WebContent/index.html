@@ -12,6 +12,7 @@
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
           integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <link rel="stylesheet" href="styles.css">
 
     <title>Fabflix</title>
 </head>
@@ -48,10 +49,7 @@
 
             <!-- Movie Search Form -->
             <form class="d-flex flex-wrap gap-2 me-lg-3 my-2 my-lg-0" action="movies.html" method="GET">
-                <input id="autocomplete-title" class="autocomplete-searchbox form-control form-control-sm" type="text" name="title" placeholder="Title" aria-label="Title" style="width: 130px;">
-                <input id="autocomplete-year" class="autocomplete-searchbox form-control form-control-sm" type="number" name="year" placeholder="Year" aria-label="Year" style="width: 90px;">
-                <input id="autocomplete-director" class="autocomplete-searchbox form-control form-control-sm" type="text" name="director" placeholder="Director" aria-label="Director" style="width: 130px;">
-                <input id="autocomplete-star" class="autocomplete-searchbox form-control form-control-sm" type="text" name="star" placeholder="Star Name" aria-label="Star Name" style="width: 130px;">
+                <input id="autocomplete-title" class="autocomplete-searchbox form-control form-control-sm" type="text" name="title" placeholder="Search" aria-label="Search" style="width: 300px; max-width: 100%;">
                 <button class="btn btn-outline-success btn-sm" type="submit">Search</button>
             </form>
 
