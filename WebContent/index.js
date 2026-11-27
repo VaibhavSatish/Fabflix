@@ -370,7 +370,8 @@ $('#autocomplete-title').autocomplete({
     },
     onSelect: (suggestion) => {
         handleTitleSelectSuggestion(suggestion);
-    }
+    },
+    minChars: 3
 });
 // $('#autocomplete-year')
 // $('#autocomplete-director')
