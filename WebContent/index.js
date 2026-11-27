@@ -315,6 +315,68 @@ function handleIndexResult(resultData) {
     }
 }
 
+function handleTitleLookupSuccess(resultData, query, doneCallback) {
+    const suggestions = [];
+    for (let i = 0; (i < 10) && (i < resultData.length); i++) {
+        suggestions.push({
+            value: resultData[i]["movie_title"],
+            data: resultData[i]["movie_id"]
+        });
+    }
+    doneCallback({suggestions: suggestions});
+}
+
+function handleTitleLookup(query, doneCallback) {
+    console.log("autocomplete initiated");
+    const result = localStorage.getItem(query)
+    if (result === null) {
+        jQuery.ajax({
+            dataType: "json",
+            method: "GET",
+            url: "api/fulltext-search?mode=suggest&query=" + encodeURIComponent(query),
+            success: (resultData) => {
+                localStorage.setItem(query, JSON.stringify(resultData));
+                if (resultData !== undefined) {
+                    handleTitleLookupSuccess(resultData, query, doneCallback);
+                }
+            },
+            error: (errorData) => {
+                console.log("lookup error");
+                console.log(errorData);
+            }
+        });
+    }
+    else {
+        console.log("result is cached");
+        handleTitleLookupSuccess(JSON.parse(result), query, doneCallback);
+    }
+
+}
+
+function handleTitleSelectSuggestion(suggestion) {
+    console.log("insert title select suggestion here");
+    console.log("suggestion: " + suggestion.data);
+
+    window.location.href = "single-movie.html?id=" + encodeURI(suggestion.data);
+}
+
+/**
+ * Autocomplete for title, year, director, and star done by JQuery
+ */
+$('#autocomplete-title').autocomplete({
+    lookup: (query, doneCallback) => {
+        handleTitleLookup(query, doneCallback)
+    },
+    onSelect: (suggestion) => {
+        handleTitleSelectSuggestion(suggestion);
+    },
+    deferRequestBy: 300,
+    minChars: 3
+});
+// $('#autocomplete-year')
+// $('#autocomplete-director')
+// $('#autocomplete-star')
+
 /**
  * Once this .js is loaded, following scripts will be executed by the browser
  */
