@@ -23,11 +23,7 @@ public final class TimingLogger {
         if (envPath != null && !envPath.trim().isEmpty()) {
             return Paths.get(envPath.trim());
         }
-        String catalinaBase = System.getProperty("catalina.base");
-        if (catalinaBase != null && !catalinaBase.trim().isEmpty()) {
-            return Paths.get(catalinaBase.trim(), "logs", "timing.txt");
-        }
-        return Paths.get(System.getProperty("java.io.tmpdir"), "fabflix_timing.txt");
+        return Paths.get("/Users/vaibhav/Desktop/github/team-null-developing", "timing.txt");
     }
 
     /**
