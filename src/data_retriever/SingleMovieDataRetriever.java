@@ -12,6 +12,8 @@ import utils.TimingLogger;
 
 public class SingleMovieDataRetriever {
     private static final String COLLECTION_NAME = "movies";
+    private static final MongoClient CLIENT = MongoClients.create(DatabaseUtils.DB_URL);
+
     public static Document retrieveSingleMovie(String id) {
         Bson filter = Filters.eq("_id", id);
         Bson projection = Projections.fields(
@@ -19,8 +21,8 @@ public class SingleMovieDataRetriever {
         );
 
         long dbStart = System.nanoTime();
-        try (MongoClient client = MongoClients.create(DatabaseUtils.DB_URL)) {
-            MongoDatabase db = client.getDatabase(DatabaseUtils.DB_NAME);
+        try {
+            MongoDatabase db = CLIENT.getDatabase(DatabaseUtils.DB_NAME);
             return db.getCollection(COLLECTION_NAME)
                     .find(filter)
                     .projection(projection)
