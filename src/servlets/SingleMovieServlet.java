@@ -9,6 +9,7 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.bson.Document;
+import utils.TimingLogger;
 
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -20,6 +21,8 @@ public class SingleMovieServlet extends HttpServlet {
     private static final long serialVersionUID = 2L;
 
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        long startTime = System.nanoTime();
+        TimingLogger.reset();
 
         response.setContentType("application/json");
 
@@ -89,6 +92,8 @@ public class SingleMovieServlet extends HttpServlet {
             response.setStatus(500);
         } finally {
             out.close();
+            long endTime = System.nanoTime();
+            TimingLogger.log(endTime - startTime, TimingLogger.getDbTime());
         }
     }
 }

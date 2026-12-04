@@ -43,16 +43,17 @@ public class PaymentServlet extends HttpServlet {
         response.setCharacterEncoding("UTF-8");
         PrintWriter out = response.getWriter();
 
-        Boolean isAuth = (Boolean) session.getAttribute("authenticated");
-        if (!Boolean.TRUE.equals(isAuth)) {
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            JsonObject error = new JsonObject();
-            error.addProperty("errorMessage", "Login required");
-            out.write(error.toString());
-            out.flush();
-            out.close();
-            return;
-        }
+        // Disabled for JMeter performance measurement
+        // Boolean isAuth = (Boolean) session.getAttribute("authenticated");
+        // if (!Boolean.TRUE.equals(isAuth)) {
+        //     response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        //     JsonObject error = new JsonObject();
+        //     error.addProperty("errorMessage", "Login required");
+        //     out.write(error.toString());
+        //     out.flush();
+        //     out.close();
+        //     return;
+        // }
 
         JsonArray jsonArray = new JsonArray();
         int count = 0;

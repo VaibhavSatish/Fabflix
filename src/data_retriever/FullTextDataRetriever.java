@@ -5,6 +5,7 @@ import com.mongodb.client.MongoClients;
 import com.mongodb.client.MongoDatabase;
 import org.bson.Document;
 import utils.DatabaseUtils;
+import utils.TimingLogger;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -47,19 +48,24 @@ public class FullTextDataRetriever {
             return movies;
         }
 
+        List<Document> pipeline = Arrays.asList(
+                new Document("$match", buildMatch(tokens)),
+                new Document("$sort", buildSort(sort, order)),
+                new Document("$skip", (page - 1) * limit),
+                new Document("$limit", limit)
+        );
+
+        List<Document> rawDocs;
+        long dbStart = System.nanoTime();
         try (MongoClient client = MongoClients.create(DatabaseUtils.DB_URL)) {
             MongoDatabase db = client.getDatabase(DatabaseUtils.DB_NAME);
+            rawDocs = db.getCollection(COLLECTION_NAME).aggregate(pipeline).into(new ArrayList<>());
+        } finally {
+            TimingLogger.addDbTime(System.nanoTime() - dbStart);
+        }
 
-            List<Document> pipeline = Arrays.asList(
-                    new Document("$match", buildMatch(tokens)),
-                    new Document("$sort", buildSort(sort, order)),
-                    new Document("$skip", (page - 1) * limit),
-                    new Document("$limit", limit)
-            );
-
-            for (Document doc : db.getCollection(COLLECTION_NAME).aggregate(pipeline)) {
-                movies.add(toMovieDocument(doc));
-            }
+        for (Document doc : rawDocs) {
+            movies.add(toMovieDocument(doc));
         }
         return movies;
     }
@@ -76,20 +82,25 @@ public class FullTextDataRetriever {
             return suggestions;
         }
 
+        List<Document> pipeline = Arrays.asList(
+                new Document("$match", buildMatch(tokens)),
+                new Document("$sort", buildSort(null, null)),
+                new Document("$limit", SUGGEST_LIMIT),
+                new Document("$project", new Document("title", 1))
+        );
+
+        List<Document> rawDocs;
+        long dbStart = System.nanoTime();
         try (MongoClient client = MongoClients.create(DatabaseUtils.DB_URL)) {
             MongoDatabase db = client.getDatabase(DatabaseUtils.DB_NAME);
+            rawDocs = db.getCollection(COLLECTION_NAME).aggregate(pipeline).into(new ArrayList<>());
+        } finally {
+            TimingLogger.addDbTime(System.nanoTime() - dbStart);
+        }
 
-            List<Document> pipeline = Arrays.asList(
-                    new Document("$match", buildMatch(tokens)),
-                    new Document("$sort", buildSort(null, null)),
-                    new Document("$limit", SUGGEST_LIMIT),
-                    new Document("$project", new Document("title", 1))
-            );
-
-            for (Document doc : db.getCollection(COLLECTION_NAME).aggregate(pipeline)) {
-                suggestions.add(new Document("movie_id", doc.getString("_id"))
-                        .append("movie_title", doc.getString("title")));
-            }
+        for (Document doc : rawDocs) {
+            suggestions.add(new Document("movie_id", doc.getString("_id"))
+                    .append("movie_title", doc.getString("title")));
         }
         return suggestions;
     }

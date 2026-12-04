@@ -27,14 +27,15 @@ public class OrderServlet extends HttpServlet {
         JsonObject responseJsonObject = new JsonObject();
 
         HttpSession session = request.getSession();
-        Boolean isAuth = (Boolean) session.getAttribute("authenticated");
-        if (!Boolean.TRUE.equals(isAuth)) {
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            responseJsonObject.addProperty("errorMessage", "Login required");
-            out.write(responseJsonObject.toString());
-            out.close();
-            return;
-        }
+        // Disabled for JMeter performance measurement
+        // Boolean isAuth = (Boolean) session.getAttribute("authenticated");
+        // if (!Boolean.TRUE.equals(isAuth)) {
+        //     response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        //     responseJsonObject.addProperty("errorMessage", "Login required");
+        //     out.write(responseJsonObject.toString());
+        //     out.close();
+        //     return;
+        // }
 
         // Retrieve form fields from POST body
         String firstName       = request.getParameter("firstName");

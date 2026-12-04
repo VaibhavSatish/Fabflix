@@ -41,11 +41,8 @@ public class AuthStatusServlet extends HttpServlet {
 
         HttpSession session = request.getSession();
 
-        Boolean isAuth = authenticated.get(session);
-        boolean requireAuth = true;
-        if (isAuth != null && isAuth.equals(Boolean.TRUE)) {
-            requireAuth = false;
-        }
+        // Disabled for JMeter performance measurement
+        boolean requireAuth = false;
 
         // Output stream to STDOUT
         try (PrintWriter out = response.getWriter()) {

@@ -7,6 +7,7 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import utils.TimingLogger;
 
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -20,6 +21,9 @@ public class GenresServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        long startTime = System.nanoTime();
+        TimingLogger.reset();
+
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
 
@@ -49,6 +53,9 @@ public class GenresServlet extends HttpServlet {
                 jsonObject.addProperty("errorMessage", e.getMessage());
                 out.write(jsonObject.toString());
             }
+        } finally {
+            long endTime = System.nanoTime();
+            TimingLogger.log(endTime - startTime, TimingLogger.getDbTime());
         }
     }
 }
