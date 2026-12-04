@@ -1,5 +1,6 @@
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import utils.TimingLogger;
 
 import javax.naming.InitialContext;
 import javax.naming.NamingException;
@@ -36,6 +37,8 @@ public class MoviesServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        long tsStart = System.nanoTime();
+        TimingLogger.reset();
 
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
@@ -258,7 +261,9 @@ public class MoviesServlet extends HttpServlet {
                 }
             }
 
+            long dbStart = System.nanoTime();
             ResultSet rs = statement.executeQuery();
+            TimingLogger.addDbTime(System.nanoTime() - dbStart);
             JsonArray jsonArray = new JsonArray();
 
             while (rs.next()) {
@@ -293,6 +298,7 @@ public class MoviesServlet extends HttpServlet {
             response.setStatus(500);
         } finally {
             out.close();
+            TimingLogger.log(System.nanoTime() - tsStart, TimingLogger.getDbTime());
         }
     }
 

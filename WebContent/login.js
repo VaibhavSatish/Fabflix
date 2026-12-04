@@ -1,22 +1,26 @@
-function handleLoginResult(resultData) {
+let recaptcha = undefined;
 
+function onRecaptchaSuccess(response) {
+    recaptcha = response;
+}
+
+function handleLoginResult(resultData) {
     if (resultData["code"] === 0) {
         window.location.href = "index.html";
+        return;
     }
-    else if (resultData["code"] === 1) {
-        const response = jQuery("#loginResponse");
-        const loginResponse = 'Incorrect Username or Password';
-
-        response.text(loginResponse);
-
+    const response = jQuery("#loginResponse");
+    let loginResponse = undefined;
+    if (resultData["code"] === 1) {
+        loginResponse = 'Incorrect Username or Password';
+    }
+    else if (resultData["code"] === -2) {
+        loginResponse = 'Recaptcha failed! Try again later!';
     }
     else {
-        const response = jQuery("#loginResponse");
-        const loginResponse = 'Form errored out. Try again later!';
-
-        response.text(loginResponse);
-
+        loginResponse = 'Form errored out. Try again later!';
     }
+    response.text(loginResponse);
 }
 
 
@@ -24,12 +28,22 @@ jQuery( '#loginForm' ).submit(function( event ) {
     event.preventDefault();
     let email = jQuery( '#email' ).val();
     let password = jQuery('#password').val();
+    console.log(recaptcha);
     jQuery.ajax({
         type: 'POST',
         url: 'api/login',
         contentType: 'application/json',
-        data: JSON.stringify({"email": email, "password": password}),
+        data: JSON.stringify({"email": email, "password": password, "recaptcha": recaptcha}),
         dataType: 'json',
-        success: (resultData) => handleLoginResult(resultData)
+        success: (resultData) => handleLoginResult(resultData),
+        error: () => {
+            jQuery("#loginResponse").text('Connection error. Try again later!');
+            grecaptcha.reset();
+            recaptcha = undefined;
+        }
     });
+    grecaptcha.reset();
+    recaptcha = undefined;
+
+
 });

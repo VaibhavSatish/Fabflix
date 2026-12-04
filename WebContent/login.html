@@ -24,17 +24,25 @@
                     <li class="nav-item">
                         <a class="nav-link active" aria-disabled="true" href="login.html">Login</a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" aria-disabled="true" href="employee_login.html">Employee Login</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" aria-disabled="true" href="dashboard.html">Employee Dashboard</a>
+                    </li>
                 </ul>
                 <h5 class="navbar-text">The #1 Movie Site in CS122B</h5>
             </div>
         </div>
     </nav>
-    <form id="loginForm" name="loginForm" >
+    <form id="loginForm" name="loginForm">
         <label for="email" style="display: inline-block; width: 90px; text-align: left;">Email:</label><input id="email" type="email" name="email"/> <br/>
         <label for="password" style="display: inline-block; width: 90px; text-align: left;">Password:</label><input id="password" type="password" name="password"/> <br/>
+        <div class="g-recaptcha" data-sitekey="6LcE3wsuAAAAAPFrj0gfx_UYGW0NAGwBqglt2qSs" data-callback="onRecaptchaSuccess"></div>
         <input type="submit" value="Login"/>
         <p id="loginResponse" style="color: var(--bs-danger-text-emphasis)" ></p>
     </form>
+
 
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.2.1/jquery.min.js"></script>
 
@@ -43,6 +51,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"
             integrity="sha384-I7E8VVD/ismYTF4hNIPjVp/Zjvgyol6VFvRkX/vR+Vc4jQkC+hVqc2pM8ODewa9r" crossorigin="anonymous"></script>
     <script src="login.js"></script>
+    <script src='https://www.google.com/recaptcha/api.js' type="text/javascript"></script>
 
 
 
