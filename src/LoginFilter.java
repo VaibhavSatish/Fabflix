@@ -16,7 +16,8 @@ import java.util.List;
 /**
  * Servlet Filter implementation class LoginFilter
  */
-@WebFilter(filterName = "LoginFilter", urlPatterns = "/*")
+// Disabled for JMeter performance measurement
+// @WebFilter(filterName = "LoginFilter", urlPatterns = "/*")
 public class LoginFilter implements Filter {
     private final List<String> allowedURIs = new ArrayList<>();
 

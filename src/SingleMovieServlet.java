@@ -1,6 +1,7 @@
 // This annotation maps this Java Servlet Class to a URL
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import utils.TimingLogger;
 
 import javax.naming.InitialContext;
 import javax.naming.NamingException;
@@ -32,6 +33,8 @@ public class SingleMovieServlet extends HttpServlet {
     }
 
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        long tsStart = System.nanoTime();
+        TimingLogger.reset();
 
         response.setContentType("application/json"); // Response mime type
 
@@ -85,7 +88,9 @@ public class SingleMovieServlet extends HttpServlet {
             statement.setString(2, id);
 
             // Perform the query
+            long dbStart = System.nanoTime();
             ResultSet rs = statement.executeQuery();
+            TimingLogger.addDbTime(System.nanoTime() - dbStart);
 
             JsonArray jsonArray = new JsonArray();
 
@@ -137,6 +142,7 @@ public class SingleMovieServlet extends HttpServlet {
             response.setStatus(500);
         } finally {
             out.close();
+            TimingLogger.log(System.nanoTime() - tsStart, TimingLogger.getDbTime());
         }
 
         // Always remember to close db connection after usage. Here it's done by try-with-resources
