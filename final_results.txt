@@ -1,0 +1,4 @@
+Movies-100       (2500): Ts avg=82.688 med=83.737 std=22.972 | Tj avg=82.370 med=83.524 std=22.993 (ms)
+Movies-200       (5000): Ts avg=180.855 med=192.083 std=73.712 | Tj avg=180.710 med=191.954 std=73.724 (ms)
+SingleMovie100   (2500): Ts avg=0.798 med=0.606 std=0.699 | Tj avg=0.642 med=0.521 std=0.595 (ms)
+SingleMovie200   (5000): Ts avg=0.826 med=0.838 std=0.522 | Tj avg=0.671 med=0.677 std=0.440 (ms)
