@@ -173,7 +173,7 @@ $(document).ready(function() {
     });
 
     // Creates APDEX table
-    createTable($("#apdexTable"), {"supportsControllersDiscrimination": true, "overall": {"data": [0.5281166666666667, 500, 1500, "Total"], "isController": false}, "titles": ["Apdex", "T (Toleration threshold)", "F (Frustration threshold)", "Label"], "items": [{"data": [0.5141, 500, 1500, "SingleMovie200"], "isController": false}, {"data": [0.5629, 500, 1500, "SingleMovie100"], "isController": false}, {"data": [0.5114, 500, 1500, "Movies-200"], "isController": false}, {"data": [0.5548, 500, 1500, "Movies-100"], "isController": false}]}, function(index, item){
+    createTable($("#apdexTable"), {"supportsControllersDiscrimination": true, "overall": {"data": [0.6854111111111111, 500, 1500, "Total"], "isController": false}, "titles": ["Apdex", "T (Toleration threshold)", "F (Frustration threshold)", "Label"], "items": [{"data": [0.6760666666666667, 500, 1500, "SingleMovie200"], "isController": false}, {"data": [0.7086, 500, 1500, "SingleMovie100"], "isController": false}, {"data": [0.6742666666666667, 500, 1500, "Movies-200"], "isController": false}, {"data": [0.7032, 500, 1500, "Movies-100"], "isController": false}]}, function(index, item){
         switch(index){
             case 0:
                 item = item.toFixed(3);
@@ -187,7 +187,7 @@ $(document).ready(function() {
     }, [[0, 0]], 3);
 
     // Create statistics table
-    createTable($("#statisticsTable"), {"supportsControllersDiscrimination": true, "overall": {"data": ["Total", 30000, 0, 0.0, 1528.3486000000028, 0, 8044, 2180.0, 4096.9000000000015, 4226.950000000001, 4448.0, 0.08682592497785115, 0.04321972393128443, 0.012941726323529685], "isController": false}, "titles": ["Label", "#Samples", "FAIL", "Error %", "Average", "Min", "Max", "Median", "90th pct", "95th pct", "99th pct", "Transactions/s", "Received", "Sent"], "items": [{"data": ["SingleMovie200", 10000, 0, 0.0, 1758.093299999995, 0, 7697, 3.0, 3903.0, 4035.0, 4151.99, 0.028943345768224386, 0.011769766332670682, 0.004090056548872208], "isController": false}, {"data": ["SingleMovie100", 5000, 0, 0.0, 846.1049999999993, 0, 3525, 5.5, 2008.0, 2117.95, 2310.0, 0.014475445647511277, 0.005886417354676637, 0.002045561413063937], "isController": false}, {"data": ["Movies-200", 10000, 0, 0.0, 1945.6605999999958, 6, 8044, 142.0, 4222.0, 4325.0, 4588.99, 0.028954398556641763, 0.01705125662031827, 0.004539902659626258], "isController": false}, {"data": ["Movies-100", 5000, 0, 0.0, 916.4787999999985, 6, 3919, 31.0, 2159.0, 2247.0, 2391.99, 0.014481332888524713, 0.008528062594822862, 0.0022705994589021002], "isController": false}]}, function(index, item){
+    createTable($("#statisticsTable"), {"supportsControllersDiscrimination": true, "overall": {"data": ["Total", 45000, 0, 0.0, 1033.858066666657, 0, 8044, 29.0, 3776.0, 3903.0, 4123.0, 0.130138255614849, 0.06455581880895929, 0.01939758993432619], "isController": false}, "titles": ["Label", "#Samples", "FAIL", "Error %", "Average", "Min", "Max", "Median", "90th pct", "95th pct", "99th pct", "Transactions/s", "Received", "Sent"], "items": [{"data": ["SingleMovie200", 15000, 0, 0.0, 1172.2443333333285, 0, 7697, 1.0, 3832.8999999999996, 3969.0, 4136.0, 0.0433814715253695, 0.017667160764997775, 0.0061303441949287765], "isController": false}, {"data": ["SingleMovie100", 7500, 0, 0.0, 564.307066666661, 0, 3525, 1.0, 1938.9000000000005, 2048.0, 2282.9799999999996, 0.021690737330978257, 0.00883358102118846, 0.0030651723190838645], "isController": false}, {"data": ["Movies-200", 15000, 0, 0.0, 1338.7610666666578, 6, 8044, 129.0, 4123.0, 4271.0, 4468.98, 0.043381305537831885, 0.025371991486577854, 0.006801968412639855], "isController": false}, {"data": ["Movies-100", 7500, 0, 0.0, 616.830533333332, 6, 3919, 16.0, 2088.0, 2194.95, 2370.959999999999, 0.021690853322594645, 0.012686113039118676, 0.0034010156521183115], "isController": false}]}, function(index, item){
         switch(index){
             // Errors pct
             case 3:
@@ -228,7 +228,7 @@ $(document).ready(function() {
     }, [[1, 1]]);
 
         // Create top5 errors by sampler
-    createTable($("#top5ErrorsBySamplerTable"), {"supportsControllersDiscrimination": false, "overall": {"data": ["Total", 30000, 0, "", "", "", "", "", "", "", "", "", ""], "isController": false}, "titles": ["Sample", "#Samples", "#Errors", "Error", "#Errors", "Error", "#Errors", "Error", "#Errors", "Error", "#Errors", "Error", "#Errors"], "items": [{"data": [], "isController": false}, {"data": [], "isController": false}, {"data": [], "isController": false}, {"data": [], "isController": false}]}, function(index, item){
+    createTable($("#top5ErrorsBySamplerTable"), {"supportsControllersDiscrimination": false, "overall": {"data": ["Total", 45000, 0, "", "", "", "", "", "", "", "", "", ""], "isController": false}, "titles": ["Sample", "#Samples", "#Errors", "Error", "#Errors", "Error", "#Errors", "Error", "#Errors", "Error", "#Errors", "Error", "#Errors"], "items": [{"data": [], "isController": false}, {"data": [], "isController": false}, {"data": [], "isController": false}, {"data": [], "isController": false}]}, function(index, item){
         return item;
     }, [[0, 0]], 0);
 
