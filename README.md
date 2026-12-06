@@ -1,6 +1,6 @@
 # CS-122b-project1-team-null
 
-#### Project 2 Demo: https://www.youtube.com/watch?v=JY4v6qvTMcM&feature=youtu.be 
+### Demo Video: [Demo Link](https://youtu.be/j8mYrUfzH0o)
 
 ### Deployment 
 > Before you get started: Add `FABFLIX_DB_USER` and `FABFLIX_DB_PASSWORD` to Tomcat's Environment Variables
